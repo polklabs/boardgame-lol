@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { shuffle } from 'libs/index';
+import crypto from 'node:crypto';
 
 const emojiChoices = [
   '🐥',
@@ -135,6 +136,6 @@ export class EmojiService {
   }
 
   private getRandomNumber(min: number, max: number) {
-    return Math.floor(Math.random() * (max - min) + min);
+    return Math.floor(crypto.randomInt(max - min) + min);
   }
 }
