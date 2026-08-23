@@ -69,7 +69,7 @@ export class EditorTagsComponent implements OnDestroy, OnChanges {
   isNew = false;
   addTagTag = new TagEntity({ Text: 'Add New', Color: '#334155', BackgroundColor: '#ffffff' });
 
-  categoryTypes = Object.entries(TagCategoryMapping).map(([value, x]) => ({ value, label: `${x.text} - ${x.info}` }));
+  categoryTypes = Object.entries(TagCategoryMapping).map(([value, x]) => ({ value, label: `${x.text}` }));
   boardGames$ = this.apiService.boardGames.raw$;
 
   entityType = TagEntity;

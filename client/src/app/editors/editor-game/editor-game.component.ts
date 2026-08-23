@@ -633,6 +633,25 @@ export class EditorGameComponent extends WakeLockWrapper implements OnChanges, O
     });
   }
 
+  tryCloneEntity() {
+    if (this.formGroup.dirty) {
+      this.confirmationService.confirm({
+        message: 'Are you sure that you want to clone this game? Changes will be lost',
+        header: 'Usaved Changes',
+        icon: 'pi pi-exclamation-triangle',
+        acceptIcon: 'none',
+        rejectIcon: 'none',
+        rejectButtonStyleClass: 'p-button-text',
+        accept: () => {
+          this.cloneEntity();
+        },
+        reject: () => {},
+      });
+    } else {
+      this.cloneEntity()
+    }
+  }
+
   cloneEntity() {
     if (this.game) {
       const id = this.game.GameId;

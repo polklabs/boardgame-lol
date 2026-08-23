@@ -22,7 +22,7 @@
         severity="secondary"
         [rounded]="true"
         pTooltip="Clone Play"
-        (click)="cloneEntity()" />
+        (click)="tryCloneEntity()" />
     }
     <p-button
       icon="pi pi-cog"
@@ -248,6 +248,7 @@
               severity="help"
               [rounded]="true"
               [text]="true"
+              badge="{{playerGame.Tags.length}}"
               icon="pi pi-tags"></p-button>
             <ng-template #tooltipContent>
               <div class="flex items-center">
