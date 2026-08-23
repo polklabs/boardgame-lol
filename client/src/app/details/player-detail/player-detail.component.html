@@ -6,7 +6,7 @@
       } @else {
         <span>{{ p.Name }}</span>
       }
-      @if (p.hasMostWins) {
+      @if (p.Rank === 1) {
         <i class="pi pi-crown" style="color: gold"></i>
       }
       <div class="grow"></div>

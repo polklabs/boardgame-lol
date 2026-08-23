@@ -40,7 +40,7 @@ import { TrophyBasic } from '../trophies/trophy-basic-name';
 })
 export class TrophyService {
   private _trophies: Record<string, ITrophy> = {
-    MostWins: new TrophyMostWins(4),
+    MostWins: new TrophyMostWins(5),
     MostPlays: new TrophyMostPlays(4),
     LongestWinStreak: new TrophyLongestWinStreak(4),
     BestComeback: new TrophyComebackKid(4),

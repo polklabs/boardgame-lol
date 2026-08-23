@@ -9,12 +9,20 @@ import { StatsTableComponent, StatsTableItem } from '../../shared/components/sta
 import { TrophyListComponent } from '../../club/trophy-list/trophy-list.component';
 import { format } from 'date-fns';
 import { DetailService } from '../../shared/services/detail.service';
-import { DialogComponent } from "../../shared/components/dialog/dialog.component";
-import { ButtonModule } from "primeng/button";
+import { DialogComponent } from '../../shared/components/dialog/dialog.component';
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-player-detail',
-  imports: [TableComponent, TrophyIconComponent, TemplateIdDirective, StatsTableComponent, TrophyListComponent, DialogComponent, ButtonModule],
+  imports: [
+    TableComponent,
+    TrophyIconComponent,
+    TemplateIdDirective,
+    StatsTableComponent,
+    TrophyListComponent,
+    DialogComponent,
+    ButtonModule,
+  ],
   templateUrl: './player-detail.component.html',
   styleUrl: './player-detail.component.scss',
 })
@@ -29,6 +37,11 @@ export class PlayerDetailComponent implements AfterViewInit {
     const p = this.player();
     if (p) {
       return [
+        {
+          title: 'Rank',
+          content: p.IsRanked ? [] : ['Unranked'],
+          value: p.IsRanked ? p.Rank : undefined,
+        },
         {
           title: 'Wins',
           value: p.WinCount,

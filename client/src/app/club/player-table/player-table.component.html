@@ -7,11 +7,13 @@
     [virtualScroll]="true"
     (edit)="playerEdit.emit($event)"
     dataKey="PlayerId"
-    sortBy="WinCount">
-    <ng-template templateId="Name" let-player>
-      {{ player.FullName }}
-
-      @if (player.hasMostWins) {
+    sortBy="Rank"
+    [sortOrder]="1">
+    <ng-template templateId="Rank" let-player>
+      @if (player.IsRanked) {
+      {{ player.Rank | number }}
+      }
+      @if (player.Rank === 1) {
         <i class="pi pi-crown" style="color: gold"></i>
       }
     </ng-template>

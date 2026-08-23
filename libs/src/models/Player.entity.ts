@@ -51,6 +51,12 @@ export class PlayerEntity extends BaseEntity {
   }
 
   @Ignore()
+  Rank = 0;
+
+  @Ignore()
+  IsRanked = false;
+
+  @Ignore()
   @MinMax(0, 8, 'array')
   Tags: TagEntity[] = [];
 
@@ -95,9 +101,6 @@ export class PlayerEntity extends BaseEntity {
   FirstName: string = '';
 
   @Ignore()
-  hasMostWins: boolean = false;
-
-  @Ignore()
   totalPoints = 0;
 
   @Ignore()
@@ -121,10 +124,10 @@ export class PlayerEntity extends BaseEntity {
   calculateWins() {
     calculationsComplete(this.PlayerGames.map((x) => x.Game));
     this.Wins = this.ScoringGames.filter((pg) => pg.Game?.place(0).includes(pg)).reverse();
-    const winIds = new Set(this.Wins.map(x => x.GameId));
+    const winIds = new Set(this.Wins.map((x) => x.GameId));
     this.WinCount = winIds.size;
-    this.LossCount = (new Set(this.ScoringGames.filter(x => !winIds.has(x.GameId)))).size;
-    this.NonScoreCount = this.PlayerGames.filter(x => !x.ScoringPlayer).length;
+    this.LossCount = new Set(this.ScoringGames.filter((x) => !winIds.has(x.GameId))).size;
+    this.NonScoreCount = this.PlayerGames.filter((x) => !x.ScoringPlayer).length;
   }
 
   calculateBestGames() {
@@ -171,8 +174,11 @@ export class PlayerEntity extends BaseEntity {
   }
 
   static postCalculate(players: PlayerEntity[]) {
-    const maxWins = Math.max(...players.map((x) => x.Wins.length));
+    PlayerEntity.calculateNames(players);
+    PlayerEntity.calculateRank(players);
+  }
 
+  static calculateNames(players: PlayerEntity[]) {
     const nameMap = new Map<string, number>();
     players.forEach((p) => {
       const wordsArray = [...(p.Name.match(/\S+/g) ?? [])];
@@ -205,8 +211,6 @@ export class PlayerEntity extends BaseEntity {
           break;
       }
       nameMap.set(p.ShortName, (nameMap.get(p.ShortName) ?? 0) + 1);
-
-      p.hasMostWins = p.Wins.length > 0 && p.Wins.length >= maxWins;
     });
 
     players.forEach((p) => {
@@ -219,6 +223,31 @@ export class PlayerEntity extends BaseEntity {
       } else {
         p.FullName = p.Name;
       }
+    });
+  }
+
+  static calculateRank(players: PlayerEntity[]) {
+    // if (this.WinCount > 0) {
+    //   this.Rank = this.WinCount + this.WinCount / this.ScoringGames.length;
+    // } else {
+    //   this.Rank = 0;
+    // }
+
+    players.sort((a, b) => {
+      const aTotal = a.WinCount + a.LossCount;
+      const bTotal = b.WinCount + b.LossCount;
+      const aRatio = aTotal > 0 ? a.WinCount / aTotal : 0;
+      const bRatio = bTotal > 0 ? b.WinCount / bTotal : 0;
+      return (
+        b.WinCount - a.WinCount ||
+        bRatio - aRatio ||
+        b.BestGames.length - a.BestGames.length ||
+        a.FullName.localeCompare(b.FullName)
+      );
+    });
+    players.forEach((p, i) => {
+      p.Rank = i + 1;
+      p.IsRanked = p.WinCount > 0;
     });
   }
 }

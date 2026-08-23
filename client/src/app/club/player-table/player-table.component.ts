@@ -23,7 +23,7 @@ import { DetailLinkComponent } from '../../shared/components/detail-link/detail-
     HidePipe,
     TableComponent,
     TemplateIdDirective,
-    DetailLinkComponent
+    DetailLinkComponent,
   ],
   templateUrl: './player-table.component.html',
   styleUrl: './player-table.component.scss',
@@ -39,7 +39,8 @@ export class PlayerTableComponent {
   mostWins: ITrophy = this.trophyService.getTrophy('MostWins');
 
   columns: Column<PlayerEntity>[] = [
-    { id: 'Name', sort: true, dataType: 'custom', shrink: true },
+    { id: 'Rank', sort: true, dataType: 'custom', shrink: true },
+    { id: 'FullName', name: 'Name', sort: true, dataType: 'text', shrink: true },
     { id: 'WinCount', name: 'Wins', sort: true, dataType: 'custom', shrink: true },
     { id: 'LossCount', name: 'Losses', sort: true, dataType: 'number', shrink: true },
     { id: 'NonScoreCount', name: 'Non-Scoring', sort: true, dataType: 'number', shrink: true },
