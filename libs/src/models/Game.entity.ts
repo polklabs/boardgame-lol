@@ -145,7 +145,7 @@ export class GameEntity extends BaseEntity {
   }
 
   getPlayerCount() {
-    return (new Set(this.Scores.filter(x => x.ScoringPlayer).flatMap(x => x.Players.map(p => p.PlayerId)))).size;
+    return this.Players ?? (new Set(this.Scores.filter(x => x.ScoringPlayer).flatMap(x => x.Players.map(p => p.PlayerId)))).size;
   }
 
   calculate() {
