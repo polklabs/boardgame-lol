@@ -39,7 +39,7 @@ export class PlayerTableComponent {
   mostWins: ITrophy = this.trophyService.getTrophy('MostWins');
 
   columns: Column<PlayerEntity>[] = [
-    { id: 'Name', sort: true, dataType: 'custom' },
+    { id: 'Name', sort: true, dataType: 'custom', shrink: true },
     { id: 'WinCount', name: 'Wins', sort: true, dataType: 'custom', shrink: true },
     { id: 'LossCount', name: 'Losses', sort: true, dataType: 'number', shrink: true },
     { id: 'NonScoreCount', name: 'Non-Scoring', sort: true, dataType: 'number', shrink: true },
