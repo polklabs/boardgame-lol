@@ -27,7 +27,7 @@ export class DialogComponent {
     if (this.form()?.dirty) {
       this.confirmationService.confirm({
         message: 'Are you sure that you want to code editor? Changes will be lost',
-        header: 'Usaved Changes',
+        header: 'Unsaved Changes',
         icon: 'pi pi-exclamation-triangle',
         acceptIcon: 'none',
         rejectIcon: 'none',

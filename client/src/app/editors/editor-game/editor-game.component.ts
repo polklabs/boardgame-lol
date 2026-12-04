@@ -637,7 +637,7 @@ export class EditorGameComponent extends WakeLockWrapper implements OnChanges, O
     if (this.formGroup.dirty) {
       this.confirmationService.confirm({
         message: 'Are you sure that you want to clone this game? Changes will be lost',
-        header: 'Usaved Changes',
+        header: 'Unsaved Changes',
         icon: 'pi pi-exclamation-triangle',
         acceptIcon: 'none',
         rejectIcon: 'none',
