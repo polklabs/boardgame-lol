@@ -239,6 +239,7 @@ export class PlayerEntity extends BaseEntity {
       const aRatio = aTotal > 0 ? a.WinCount / aTotal : 0;
       const bRatio = bTotal > 0 ? b.WinCount / bTotal : 0;
       return (
+        (b.IsRealPerson?1:0) - (a.IsRealPerson?1:0) ||
         b.WinCount - a.WinCount ||
         bRatio - aRatio ||
         b.BestGames.length - a.BestGames.length ||
@@ -247,7 +248,7 @@ export class PlayerEntity extends BaseEntity {
     });
     players.forEach((p, i) => {
       p.Rank = i + 1;
-      p.IsRanked = p.WinCount > 0;
+      p.IsRanked = p.WinCount > 0 && p.IsRealPerson;
     });
   }
 }
