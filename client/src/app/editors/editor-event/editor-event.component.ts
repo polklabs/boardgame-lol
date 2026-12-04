@@ -119,6 +119,7 @@ export class EditorEventComponent implements OnInit {
         this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Saved Event' });
         this.event = undefined;
         this.title = 'Manage Events';
+        this.formGroup.markAsPristine();
       } else {
         // Do nothing
       }
