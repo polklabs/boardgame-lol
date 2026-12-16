@@ -115,7 +115,7 @@ export class ClubUserManager extends BaseManager<ClubUserEntity> {
 
     // Other validation checks
 
-    if (isNew[0] === false && entity.UserId === userId) {
+    if (isNew[0] !== true && entity.UserId === userId) {
       errors.push('You cannot edit your own access');
     } else {
       // continue
