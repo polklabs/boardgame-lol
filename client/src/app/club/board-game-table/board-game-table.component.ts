@@ -9,11 +9,20 @@ import { TagModule } from 'primeng/tag';
 import { Column } from '../../shared/models/column.model';
 import { TableComponent } from '../../shared/components/table/table.component';
 import { TemplateIdDirective } from '../../shared/directives/template-id.directive';
-import { DetailLinkComponent } from "../../shared/components/detail-link/detail-link.component";
+import { DetailLinkComponent } from '../../shared/components/detail-link/detail-link.component';
 
 @Component({
   selector: 'app-board-game-table',
-  imports: [TableModule, ButtonModule, TagModule, CommonModule, HidePipe, TableComponent, TemplateIdDirective, DetailLinkComponent],
+  imports: [
+    TableModule,
+    ButtonModule,
+    TagModule,
+    CommonModule,
+    HidePipe,
+    TableComponent,
+    TemplateIdDirective,
+    DetailLinkComponent,
+  ],
   templateUrl: './board-game-table.component.html',
   styleUrl: './board-game-table.component.scss',
 })
@@ -26,8 +35,8 @@ export class BoardGameTableComponent {
   @Output() boardGameEdit = new EventEmitter<BoardGameEntity>();
 
   columns: Column<BoardGameEntity>[] = [
-    { id: 'Name', name: 'Game', dataType: 'text', sort: true },
-    { id: 'PlayCount', name: 'Plays', dataType: 'custom', sort: true },
+    { id: 'Name', name: 'Game', dataType: 'text', sort: true, shrink: true },
+    { id: 'PlayCount', name: 'Plays', dataType: 'custom', sort: true, shrink: true },
     { id: 'ChampionWins', name: 'Champion(s)', dataType: 'custom', sort: true },
     { id: 'MinPlayers', name: 'Players', dataType: 'custom', sort: true },
     { id: 'MaxScore', name: 'High Score', dataType: 'score', boardGame: (row) => row, sort: true },

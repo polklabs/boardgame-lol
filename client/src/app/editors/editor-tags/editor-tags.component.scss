@@ -1,6 +1,9 @@
-::ng-deep .tag-editor-dialog {
+:host ::ng-deep {
   .p-colorpicker {
-    align-self: flex-end;
+    align-self: center;
+    margin-top: 4px;
+    border: solid 4px white;
+    border-radius: 8px;
   }
 
   .tag-display {
@@ -12,12 +15,16 @@
     }
   }
 
-  .color-list {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    app-textinput {
-      flex-grow: 1;
+  .tag-display-table {
+    border-collapse: collapse;
+    th,
+    td {
+      border: solid 1px var(--p-surface-600);
+      padding: 4px;
+      .checkbox-wrapper {
+        justify-content: center;
+        margin: 0;
+      }
     }
   }
 }

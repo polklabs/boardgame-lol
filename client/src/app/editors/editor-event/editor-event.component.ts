@@ -1,5 +1,4 @@
 import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
-import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { buildForm } from '../../shared/form.utils';
@@ -12,13 +11,14 @@ import { format } from 'date-fns';
 import { TextInputComponent } from '../../shared/components/form-components/textinput/textinput.component';
 import { CalendarComponent } from '../../shared/components/form-components/calendar/calendar.component';
 import { HideDirective } from '../../shared/directives/hide.directive';
+import { DialogComponent } from '../../shared/components/dialog/dialog.component';
+import { uniqueValidator } from '../../shared/validators/unique.validator';
 
 type EntityType = EventEntity;
 
 @Component({
   selector: 'app-editor-event',
   imports: [
-    DialogModule,
     TextInputComponent,
     ButtonModule,
     FormsModule,
@@ -26,6 +26,7 @@ type EntityType = EventEntity;
     CalendarComponent,
     TableComponent,
     HideDirective,
+    DialogComponent,
   ],
   templateUrl: './editor-event.component.html',
   styleUrl: './editor-event.component.scss',
@@ -86,6 +87,7 @@ export class EditorEventComponent implements OnInit {
 
     this.hideFields = new Set();
     this.formGroup = buildForm(this.fb, this.entityType, new EventEntity());
+    this.getControl('Name')?.addValidators(uniqueValidator(this.apiService.events, this.formGroup));
 
     const instance = new EventEntity(this.event);
     this.formGroup.patchValue(instance);
@@ -117,6 +119,7 @@ export class EditorEventComponent implements OnInit {
         this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Saved Event' });
         this.event = undefined;
         this.title = 'Manage Events';
+        this.formGroup.markAsPristine();
       } else {
         // Do nothing
       }

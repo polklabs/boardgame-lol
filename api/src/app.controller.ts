@@ -31,14 +31,17 @@ import { PlayerGamePlayerManager } from './managers/PlayerGamePlayer.manager';
 import { EventManager } from './managers/Event.manager';
 import { AuthCheckGuard } from './auth/auth-check.guard';
 import { ClubUserManager } from './managers/ClubUser.manager';
+import { CacheService } from './services/cache.service';
 
-const publicThrottle = { default: { limit: 200, ttl: 600000 } };
+const publicThrottle = { default: { limit: 60, ttl: 600000 } };
 const authThrottle = { default: { limit: 30, ttl: 30000 } };
 
 @Controller('api')
 @UseGuards(ThrottlerBehindProxyGuard)
+@UseInterceptors(ClassSerializerInterceptor)
 export class AppController {
   constructor(
+    private cache: CacheService,
     private clubManager: ClubManager,
     private clubUserManager: ClubUserManager,
     private gameManager: GameManager,
@@ -50,12 +53,25 @@ export class AppController {
     private eventManager: EventManager,
   ) {}
 
-  getUserId(request: any) {
+  getUserId(request: any): string {
     if (request['user']) {
       return request['user'].userId;
     } else {
       throw new UnauthorizedException();
     }
+  }
+
+  getClubAccess(request: any, params: { clubId?: string; ClubId?: string }, admin = false) {
+    const userId = this.getUserId(request);
+    const clubId = params.clubId ?? params.ClubId;
+    if (!clubId) {
+      throw new AuthorizationError('You do not have access to edit this club');
+    } else if (admin) {
+      this.clubUserManager.hasAdminAccess(userId, clubId);
+    } else {
+      this.clubUserManager.hasAccess(userId, clubId);
+    }
+    return { userId, clubId };
   }
 
   tryGetUserId(request: any) {
@@ -70,7 +86,7 @@ export class AppController {
     if (e instanceof ValidationError) {
       throw new HttpException(e.message, HttpStatus.UNPROCESSABLE_ENTITY);
     } else if (e instanceof AuthorizationError) {
-      throw new HttpException(e.message, HttpStatus.UNAUTHORIZED);
+      throw new HttpException(e.message, HttpStatus.FORBIDDEN);
     } else {
       console.error(e);
       throw new HttpException(e.toString(), HttpStatus.BAD_REQUEST);
@@ -82,15 +98,22 @@ export class AppController {
   /// --------------------------------------------------------------------------------
   @Throttle(publicThrottle)
   @UseGuards(AuthCheckGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
   @Get('clubs')
-  getPublicClubs(@Request() req: any) {
-    return this.clubManager.loadManyWithAuth(this.tryGetUserId(req));
+  async getPublicClubs(@Request() req: any) {
+    const cached = await this.cache.fetch('clubs', '', () => this.clubManager.loadManyWithoutAuth());
+
+    const userId = this.tryGetUserId(req);
+    if (userId) {
+      const toReturn = this.clubManager.loadManyWithAuth(userId);
+      const ids = new Set(toReturn.map((x) => x.ClubId));
+      return [...cached.filter((x) => !ids.has(x.ClubId)), ...toReturn];
+    } else {
+      return cached;
+    }
   }
 
   @Throttle(publicThrottle)
   @UseGuards(AuthCheckGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
   @Get('club/:clubId')
   getClub(@Request() req: any, @Param() params: { clubId: string }): ClubReturn {
     const clubId = params.clubId;
@@ -99,7 +122,7 @@ export class AppController {
     if (Club) {
       return {
         Club,
-        ClubUsers: Club.CanEdit ? this.clubUserManager.loadManyWithUsername(clubId) : [],
+        ClubUsers: !!userId && Club.CanEdit ? this.clubUserManager.loadManyWithUsername(clubId) : [],
         Games: this.gameManager.loadMany(ClubEntity, clubId),
         PlayerGamePlayers: this.playerGamePlayerManager.loadMany(ClubEntity, clubId),
         PlayerGames: this.playerGameManager.loadMany(ClubEntity, clubId),
@@ -119,11 +142,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
   @Put('club')
   addClub(@Request() req: any, @Body() entity: ClubEntity) {
     try {
-      return this.clubManager.put(this.getUserId(req), entity);
+      const id = this.getUserId(req);
+      this.cache.bust('put', 'c');
+      return this.clubManager.put(id, entity);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -131,14 +155,29 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
   @Patch('club')
   updateClub(@Request() req: any, @Body() entity: ClubEntity) {
     try {
-      return this.clubManager.patch(this.getUserId(req), entity);
+      const ids = this.getClubAccess(req, entity);
+      this.cache.bust('put', 'c', ids.clubId);
+      return this.clubManager.patch(ids.userId, entity);
     } catch (e) {
       this.handleErrors(e);
     }
+  }
+
+  @Throttle(authThrottle)
+  @UseGuards(AuthGuard)
+  @Delete('club/:clubId')
+  deleteClub(@Request() req: any, @Param() params: { clubId: string }) {
+    try {
+      const ids = this.getClubAccess(req, params, true);
+      this.cache.bust('del', 'c', ids.clubId);
+      this.clubManager.delete(ids.clubId);
+    } catch (e) {
+      this.handleErrors(e);
+    }
+    return HttpStatus.OK;
   }
 
   /// --------------------------------------------------------------------------------
@@ -146,11 +185,12 @@ export class AppController {
   /// --------------------------------------------------------------------------------
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
-  @Put('game')
-  addGame(@Request() req: any, @Body() wrapper: GameEntity) {
+  @Put('game/:clubId')
+  addGame(@Request() req: any, @Param() params: { clubId: string }, @Body() wrapper: GameEntity) {
     try {
-      return this.gameManager.put(this.getUserId(req), wrapper);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('put', 'g', ids.clubId);
+      return this.gameManager.put(ids.userId, ids.clubId, wrapper);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -158,11 +198,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
-  @Patch('game')
-  updateGame(@Request() req: any, @Body() wrapper: GameEntity) {
+  @Patch('game/:clubId')
+  updateGame(@Request() req: any, @Param() params: { clubId: string }, @Body() wrapper: GameEntity) {
     try {
-      return this.gameManager.patch(this.getUserId(req), wrapper);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('patch', 'g', ids.clubId);
+      return this.gameManager.patch(ids.userId, ids.clubId, wrapper);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -170,11 +211,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
   @Delete('game/:clubId/:gameId')
   deleteGame(@Request() req: any, @Param() params: { clubId: string; gameId: string }) {
     try {
-      this.gameManager.delete(this.getUserId(req), params.gameId, params.clubId);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('del', 'g', ids.clubId);
+      this.gameManager.delete(params.gameId, ids.clubId);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -183,11 +225,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
   @Patch('game/:clubId/:gameId/:direction')
   updateSortIndex(@Request() req: any, @Param() params: { clubId: string; gameId: string; direction: number }) {
     try {
-      return this.gameManager.updateSortIndex(this.getUserId(req), params.gameId, params.clubId, +params.direction);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('patch', 'g', ids.clubId);
+      return this.gameManager.updateSortIndex(ids.userId, ids.clubId, params.gameId, +params.direction);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -198,11 +241,12 @@ export class AppController {
   /// --------------------------------------------------------------------------------
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
-  @Put('player')
-  addPlayer(@Request() req: any, @Body() entity: PlayerEntity) {
+  @Put('player/:clubId')
+  addPlayer(@Request() req: any, @Param() params: { clubId: string }, @Body() entity: PlayerEntity) {
     try {
-      return this.playerManager.put(this.getUserId(req), entity);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('put', 'p', ids.clubId);
+      return this.playerManager.put(ids.userId, ids.clubId, entity);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -210,11 +254,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
-  @Patch('player')
-  updatePlayer(@Request() req: any, @Body() entity: PlayerEntity) {
+  @Patch('player/:clubId')
+  updatePlayer(@Request() req: any, @Param() params: { clubId: string }, @Body() entity: PlayerEntity) {
     try {
-      return this.playerManager.patch(this.getUserId(req), entity);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('patch', 'p', ids.clubId);
+      return this.playerManager.patch(ids.userId, ids.clubId, entity);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -222,11 +267,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
   @Delete('player/:clubId/:playerId')
   deletePlayer(@Request() req: any, @Param() params: { clubId: string; playerId: string }) {
     try {
-      this.playerManager.delete(this.getUserId(req), params.playerId, params.clubId);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('del', 'p', ids.clubId);
+      this.playerManager.delete(params.playerId, ids.clubId);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -238,11 +284,12 @@ export class AppController {
   /// --------------------------------------------------------------------------------
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
-  @Put('board-game')
-  addBoardGame(@Request() req: any, @Body() entity: BoardGameEntity) {
+  @Put('board-game/:clubId')
+  addBoardGame(@Request() req: any, @Param() params: { clubId: string }, @Body() entity: BoardGameEntity) {
     try {
-      return this.boardGameManager.put(this.getUserId(req), entity);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('put', 'bg', ids.clubId);
+      return this.boardGameManager.put(ids.userId, ids.clubId, entity);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -250,11 +297,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
-  @Patch('board-game')
-  updateBoardGame(@Request() req: any, @Body() entity: BoardGameEntity) {
+  @Patch('board-game/:clubId')
+  updateBoardGame(@Request() req: any, @Param() params: { clubId: string }, @Body() entity: BoardGameEntity) {
     try {
-      return this.boardGameManager.patch(this.getUserId(req), entity);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('patch', 'bg', ids.clubId);
+      return this.boardGameManager.patch(ids.userId, ids.clubId, entity);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -262,11 +310,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
   @Delete('board-game/:clubId/:boardGameId')
   deleteBoardGame(@Request() req: any, @Param() params: { clubId: string; boardGameId: string }) {
     try {
-      this.boardGameManager.delete(this.getUserId(req), params.boardGameId, params.clubId);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('del', 'bg', ids.clubId);
+      this.boardGameManager.delete(params.boardGameId, ids.clubId);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -278,11 +327,12 @@ export class AppController {
   /// --------------------------------------------------------------------------------
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
-  @Put('tag')
-  addTag(@Request() req: any, @Body() entity: TagEntity) {
+  @Put('tag/:clubId')
+  addTag(@Request() req: any, @Param() params: { clubId: string }, @Body() entity: TagEntity) {
     try {
-      return this.tagManager.put(this.getUserId(req), entity);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('put', 't', ids.clubId);
+      return this.tagManager.put(ids.userId, ids.clubId, entity);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -290,11 +340,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
-  @Patch('tag')
-  updateTag(@Request() req: any, @Body() entity: TagEntity) {
+  @Patch('tag/:clubId')
+  updateTag(@Request() req: any, @Param() params: { clubId: string }, @Body() entity: TagEntity) {
     try {
-      return this.tagManager.patch(this.getUserId(req), entity);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('patch', 't', ids.clubId);
+      return this.tagManager.patch(ids.userId, ids.clubId, entity);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -302,11 +353,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
   @Delete('tag/:clubId/:tagId')
   deleteTag(@Request() req: any, @Param() params: { clubId: string; tagId: string }) {
     try {
-      this.tagManager.delete(this.getUserId(req), params.tagId, params.clubId);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('del', 't', ids.clubId);
+      this.tagManager.delete(params.tagId, ids.clubId);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -318,11 +370,12 @@ export class AppController {
   /// --------------------------------------------------------------------------------
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
-  @Put('event')
-  addEvent(@Request() req: any, @Body() entity: EventEntity) {
+  @Put('event/:clubId')
+  addEvent(@Request() req: any, @Param() params: { clubId: string }, @Body() entity: EventEntity) {
     try {
-      return this.eventManager.put(this.getUserId(req), entity);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('put', 'e', ids.clubId);
+      return this.eventManager.put(ids.userId, ids.clubId, entity);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -330,11 +383,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
-  @Patch('event')
-  updateEvent(@Request() req: any, @Body() entity: EventEntity) {
+  @Patch('event/:clubId')
+  updateEvent(@Request() req: any, @Param() params: { clubId: string }, @Body() entity: EventEntity) {
     try {
-      return this.eventManager.patch(this.getUserId(req), entity);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('patch', 'e', ids.clubId);
+      return this.eventManager.patch(ids.userId, ids.clubId, entity);
     } catch (e) {
       this.handleErrors(e);
     }
@@ -342,11 +396,12 @@ export class AppController {
 
   @Throttle(authThrottle)
   @UseGuards(AuthGuard)
-  @UseInterceptors(ClassSerializerInterceptor)
   @Delete('event/:clubId/:eventId')
   deleteEvent(@Request() req: any, @Param() params: { clubId: string; eventId: string }) {
     try {
-      this.eventManager.delete(this.getUserId(req), params.eventId, params.clubId);
+      const ids = this.getClubAccess(req, params);
+      this.cache.bust('del', 'e', ids.clubId);
+      this.eventManager.delete(params.eventId, ids.clubId);
     } catch (e) {
       this.handleErrors(e);
     }

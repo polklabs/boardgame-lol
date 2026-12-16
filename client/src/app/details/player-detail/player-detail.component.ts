@@ -1,6 +1,5 @@
 import { AfterViewInit, Component, computed, inject, input, Signal } from '@angular/core';
 import { PlayerEntity, PlayerGameEntity } from 'libs/index';
-import { DialogModule } from 'primeng/dialog';
 import { Column } from '../../shared/models/column.model';
 import { getTagColumns } from '../../shared/helpers/data.helper';
 import { TableComponent } from '../../shared/components/table/table.component';
@@ -10,16 +9,19 @@ import { StatsTableComponent, StatsTableItem } from '../../shared/components/sta
 import { TrophyListComponent } from '../../club/trophy-list/trophy-list.component';
 import { format } from 'date-fns';
 import { DetailService } from '../../shared/services/detail.service';
+import { DialogComponent } from '../../shared/components/dialog/dialog.component';
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-player-detail',
   imports: [
-    DialogModule,
     TableComponent,
     TrophyIconComponent,
     TemplateIdDirective,
     StatsTableComponent,
     TrophyListComponent,
+    DialogComponent,
+    ButtonModule,
   ],
   templateUrl: './player-detail.component.html',
   styleUrl: './player-detail.component.scss',
@@ -36,6 +38,11 @@ export class PlayerDetailComponent implements AfterViewInit {
     if (p) {
       return [
         {
+          title: 'Rank',
+          content: p.IsRanked ? [] : ['Unranked'],
+          value: p.IsRanked ? p.Rank : undefined,
+        },
+        {
           title: 'Wins',
           value: p.WinCount,
         },
@@ -43,10 +50,14 @@ export class PlayerDetailComponent implements AfterViewInit {
           title: 'Losses',
           value: p.LossCount,
         },
-        {
-          title: 'Non-Scoring',
-          value: p.NonScoreCount,
-        },
+        ...(p.NonScoreCount > 0
+          ? [
+              {
+                title: 'Non-Scoring',
+                value: p.NonScoreCount,
+              },
+            ]
+          : []),
         {
           title: 'Total Points',
           value: p.totalPoints > 0 ? p.totalPoints : undefined,
@@ -70,7 +81,7 @@ export class PlayerDetailComponent implements AfterViewInit {
           content: [format(p.LastSeen ?? 0, 'yyyy/M/d')],
         },
         { title: 'Tags', content: p.Tags.filter((t) => !t.Category) },
-        ...getTagColumns<PlayerEntity>('DisplayOnPlayers').map((x) => ({
+        ...getTagColumns<PlayerEntity>('OnPlayers').map((x) => ({
           title: x.name ?? x.id,
           content: (x.fieldFunc?.(p) as unknown[]) ?? [],
         })),
@@ -88,7 +99,7 @@ export class PlayerDetailComponent implements AfterViewInit {
     { id: 'Name', name: 'Team Name', dataType: 'text' },
 
     { id: 'Tags', dataType: 'tag', fieldFunc: (x) => x.Tags.filter((t) => !t.Category) },
-    ...getTagColumns('DisplayOnPlayerGames'),
+    ...getTagColumns('OnPlayerGames'),
   ];
 
   ngAfterViewInit(): void {

@@ -3,29 +3,20 @@ import { DbService } from 'src/services/db.service';
 import { Injectable } from '@nestjs/common';
 import { ValidationError } from 'src/errors/validation.error';
 import { BoardGameEntity, BoardGameReturn, newGuid } from 'libs/index';
-import { ClubUserManager } from './ClubUser.manager';
 import { TagManager } from './Tag.manager';
 
 @Injectable()
 export class BoardGameManager extends BaseManager<BoardGameEntity> {
   constructor(
     protected db: DbService,
-    protected clubUserManager: ClubUserManager,
     protected tagManager: TagManager,
   ) {
     super(BoardGameEntity);
   }
 
-  put(userId: string, entity: BoardGameEntity, resetID = true): BoardGameReturn {
+  put(userId: string, ClubId: string, entity: BoardGameEntity): BoardGameReturn {
     const tags = entity.Tags;
-    entity = this.new(entity);
-    if (resetID) {
-      entity.BoardGameId = newGuid();
-    } else {
-      // Continue
-    }
-
-    this.clubUserManager.hasAccess(userId, entity.ClubId);
+    entity = this.new({ ...entity, ClubId, BoardGameId: newGuid() });
 
     this.SanitizeInputs(entity);
 
@@ -37,19 +28,18 @@ export class BoardGameManager extends BaseManager<BoardGameEntity> {
 
     this.CheckForeignKeys(entity);
 
-    this.clubUserManager.hasAccess(userId, entity.ClubId);
     this.runInsert(userId, entity, false, transactions);
     return {
       BoardGame: this.loadOne(entity.BoardGameId)!,
-      TagBoardGames: this.tagManager.tagBoardGame.loadMany('ClubId', entity.ClubId, 'BoardGameId', entity.BoardGameId),
+      TagBoardGames: this.tagManager.tagBoardGame
+        .loadMany('ClubId', entity.ClubId, 'BoardGameId', entity.BoardGameId)
+        .filter((x) => !x.Filter),
     };
   }
 
-  patch(userId: string, entity: BoardGameEntity): BoardGameReturn {
+  patch(userId: string, ClubId: string, entity: BoardGameEntity): BoardGameReturn {
     const tags = entity.Tags;
-    entity = this.new(entity);
-
-    this.clubUserManager.hasAccess(userId, entity.ClubId);
+    entity = this.new({ ...entity, ClubId });
 
     this.SanitizeInputs(entity);
 
@@ -65,13 +55,14 @@ export class BoardGameManager extends BaseManager<BoardGameEntity> {
 
     return {
       BoardGame: this.loadOne(entity.BoardGameId)!,
-      TagBoardGames: this.tagManager.tagBoardGame.loadMany('ClubId', entity.ClubId, 'BoardGameId', entity.BoardGameId),
+      TagBoardGames: this.tagManager.tagBoardGame
+        .loadMany('ClubId', entity.ClubId, 'BoardGameId', entity.BoardGameId)
+        .filter((x) => !x.Filter),
     };
   }
 
-  delete(userId: string, primaryId: string, secondaryId: string) {
-    this.clubUserManager.hasAccess(userId, secondaryId);
-    this.runDelete(primaryId, secondaryId);
+  delete(boardGameId: string, clubId: string) {
+    this.runDelete(boardGameId, clubId);
   }
 
   public Validate(userId: string, entity: BoardGameEntity): string[] {

@@ -12,6 +12,7 @@ import { TagEntity } from './Tag.entity';
 import { Sanitize } from '../decorators/sanitize.decorator';
 import { CHARACTER_LIMIT_TINY, POINT_MAX } from '../constants';
 import { PlayerGamePlayerEntity } from './PlayerGamePlayer.entity';
+import { Exclude } from 'class-transformer';
 
 @TableName('PlayerGame')
 export class PlayerGameEntity extends BaseEntity {
@@ -19,6 +20,7 @@ export class PlayerGameEntity extends BaseEntity {
   PlayerGameId: string = '';
 
   @SecondaryKey
+  @Exclude()
   ClubId: string = '';
 
   @ForeignKey(GameEntity)
@@ -93,16 +95,15 @@ export class PlayerGameEntity extends BaseEntity {
   constructor(partial: Partial<PlayerGameEntity> = {}, copyIgnored = false) {
     super();
     this.assign(partial, PlayerGameEntity, copyIgnored);
-    this.ScoringPlayer = partial.ScoringPlayer ?? true;
     this.PlayerLinks = partial.PlayerLinks ?? [];
     this.Tags = partial.Tags ?? [];
 
+    this.ScoringPlayer = partial.ScoringPlayer ?? this.Points !== null;
     this.Points = this.ScoringPlayer ? this.Points : null;
   }
 
   calculate() {
     calculationsComplete(this.Game);
-    this.ScoringPlayer = this.Points !== null;
     this.Won = this.Game?.place(0).includes(this) ?? false;
     this.calculated = true;
   }

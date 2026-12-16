@@ -1,6 +1,5 @@
 import { AfterViewInit, Component, computed, inject, input, Signal } from '@angular/core';
 import { GameEntity, PlayerGameEntity } from 'libs/index';
-import { DialogModule } from 'primeng/dialog';
 import { StatsTableItem, StatsTableComponent } from '../../shared/components/stats-table/stats-table.component';
 import { Column } from '../../shared/models/column.model';
 import { TableComponent } from '../../shared/components/table/table.component';
@@ -10,10 +9,12 @@ import { TemplateIdDirective } from '../../shared/directives/template-id.directi
 import { DatePipe } from '@angular/common';
 import { DetailService } from '../../shared/services/detail.service';
 import { DetailLinkComponent } from "../../shared/components/detail-link/detail-link.component";
+import { DialogComponent } from "../../shared/components/dialog/dialog.component";
+import { ButtonModule } from "primeng/button";
 
 @Component({
   selector: 'app-play-detail',
-  imports: [DialogModule, StatsTableComponent, TableComponent, TrophyIconComponent, TemplateIdDirective, DatePipe, DetailLinkComponent],
+  imports: [StatsTableComponent, TableComponent, TrophyIconComponent, TemplateIdDirective, DatePipe, DetailLinkComponent, DialogComponent, ButtonModule],
   templateUrl: './play-detail.component.html',
   styleUrl: './play-detail.component.scss',
 })
@@ -32,7 +33,7 @@ export class PlayDetailComponent implements AfterViewInit {
         { title: 'Notes', content: g.Notes ? [g.Notes] : undefined },
         { title: 'Player Count', value: g.PlayerCount },
         { title: 'Tags', content: g.Tags.filter((t) => !t.Category) },
-        ...getTagColumns<GameEntity>('DisplayOnGames').map((x) => ({
+        ...getTagColumns<GameEntity>('OnGames').map((x) => ({
           title: x.name ?? x.id,
           content: (x.fieldFunc?.(g) as unknown[]) ?? [],
         })),
@@ -46,7 +47,7 @@ export class PlayDetailComponent implements AfterViewInit {
     { id: 'DisplayNameFull', name: 'Name', dataType: 'custom' },
     { id: 'Points', dataType: 'score', boardGame: (row) => row.Game?.BoardGame },
     { id: 'Tags', dataType: 'tag', fieldFunc: (x) => x.Tags.filter((t) => !t.Category) },
-    ...getTagColumns('DisplayOnPlayerGames'),
+    ...getTagColumns('OnPlayerGames'),
   ];
 
   ngAfterViewInit(): void {

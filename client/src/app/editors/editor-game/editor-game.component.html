@@ -12,14 +12,26 @@
   (closeEditor)="savePlayerGame($event)"
   (deleteEntity)="deletePlayerGame($event)"></app-editor-player-game>
 
-<p-dialog
-  [header]="title"
-  [visible]="editorVisible"
-  (visibleChange)="closeEditor.emit()"
-  [modal]="true"
-  [style]="{ width: '650px', 'min-width': '300px', 'max-height': 'calc(100% - 60px)' }"
-  [draggable]="false"
-  position="bottom">
+<app-dialog [visible]="editorVisible" [form]="formGroup" (closeDialog)="closeEditor.emit()">
+  <div class="dialog-title dialog-header">
+    <span>{{ title }}</span>
+    <div class="grow"></div>
+    @if (!isNew) {
+      <p-button
+        icon="pi pi-clone"
+        severity="secondary"
+        [rounded]="true"
+        pTooltip="Clone Play"
+        (click)="tryCloneEntity()" />
+    }
+    <p-button
+      icon="pi pi-cog"
+      severity="secondary"
+      [rounded]="true"
+      [pTooltip]="showAdvanced ? 'Hide Advanced' : 'Show Advanced'"
+      (click)="showAdvanced = !showAdvanced" />
+  </div>
+
   <div class="form" #gameEditDialog>
     <form [formGroup]="formGroup" (ngSubmit)="submit(false)">
       <!-- BoardGame -->
@@ -38,11 +50,6 @@
         [addNewButton]="true"
         (addNew)="addBoardGame()"></app-dropdown>
 
-      <div class="flex gap-4 justify-content-space-between">
-        <app-checkbox formControlName="WinOverride" label="Override Winner" [appHide]="hideFields"></app-checkbox>
-        <app-checkbox formControlName="HigherWins" label="Highest Score Wins" [appHide]="hideFields"></app-checkbox>
-      </div>
-
       <p-orderList
         [appHide]="hideFields"
         hideName="Notes"
@@ -56,9 +63,15 @@
         [ngClass]="{ 'can-order': game?.BoardGame?.ScoreType === 'rank' }">
         <ng-template #header>
           <div class="order-list-header flex justify-content-space-between">
-            <div class="p-orderlist-title">
-              {{ game?.BoardGame?.scoreTypeText ?? '' }} Scores ({{ game?.PlayerCount ?? 0 }})
-            </div>
+            @if (game?.getPlayerCount(); as playerCount) {
+              <div class="p-orderlist-title">
+                {{ game?.BoardGame?.scoreTypeText ?? '' }} Scores ({{ playerCount ?? 0 }} player{{
+                  (playerCount ?? 0) === 1 ? '' : 's'
+                }})
+              </div>
+            } @else {
+              <div class="p-orderlist-title">{{ game?.BoardGame?.scoreTypeText ?? '' }} Scores (0 players)</div>
+            }
             <p-button class="add-btn" (onClick)="editPlayerGame()" pTooltip="Add Player" icon="pi pi-plus"></p-button>
           </div>
           <div #addPointGroup class="add-point-group">
@@ -112,28 +125,34 @@
           label="Date"
           [entityType]="entityType"
           [appHide]="hideFields"></app-calendar>
-        <app-number-input
-          formControlName="Players"
-          label="Custom Player Count"
+        <app-tags
+          formControlName="Tags"
+          label="Tags"
+          filterBool="OnGames"
+          [filterBoardGame]="game?.BoardGameId"
           [entityType]="entityType"
           [appHide]="hideFields"
-          [locked]="true"
-          [maxFractionDigits]="0"></app-number-input>
+          [options$]="tagList$"></app-tags>
       </div>
 
-      <app-tags
-        formControlName="Tags"
-        label="Tags"
-        filterBool="DisplayOnGames"
-        [filterBoardGame]="game?.BoardGameId"
-        [entityType]="entityType"
-        [appHide]="hideFields"
-        [options$]="tagList$"></app-tags>
-
       <app-textarea formControlName="Notes" [entityType]="entityType" [appHide]="hideFields"></app-textarea>
+
+      @if (showAdvanced) {
+        <div class="flex gap-4 justify-content-space-between">
+          <app-checkbox formControlName="WinOverride" label="Override Winner" [appHide]="hideFields"></app-checkbox>
+          <app-checkbox formControlName="HigherWins" label="Highest Score Wins" [appHide]="hideFields"></app-checkbox>
+          <app-number-input
+            formControlName="Players"
+            label="Custom Player Count"
+            [entityType]="entityType"
+            [appHide]="hideFields"
+            [locked]="true"
+            [maxFractionDigits]="0"></app-number-input>
+        </div>
+      }
     </form>
   </div>
-  <ng-template #footer>
+  <ng-container class="dialog-footer">
     <div>
       @if (isNew === false) {
         <p-button label="Delete" [outlined]="true" severity="danger" (onClick)="toDeleteEntity()"></p-button>
@@ -144,8 +163,8 @@
       <p-button label="Save" [outlined]="true" (onClick)="submit(false)"></p-button>
       <p-button label="Save & Close" [outlined]="true" (onClick)="submit(true)"></p-button>
     </div>
-  </ng-template>
-</p-dialog>
+  </ng-container>
+</app-dialog>
 
 <p-dialog [(visible)]="showCustomPointsDialog" [modal]="true" [style]="{ width: '25rem' }" header="Adjust Points">
   <div class="custom-point-adjustment">
@@ -191,9 +210,8 @@
                 } @else {
                   <div class="empty-trophy"></div>
                 }
-                <span class="player-name">
-                  {{ playerGame.DisplayNameShort }}: {{ playerGame.Points | score: game?.BoardGame }}
-                </span>
+                <span class="player-name">{{ playerGame.DisplayNameShort }}:</span>
+                <span>{{ playerGame.Points | score: game?.BoardGame }}</span>
               }
               <!-- RANK -->
               @case ('rank') {
@@ -230,6 +248,7 @@
               severity="help"
               [rounded]="true"
               [text]="true"
+              badge="{{playerGame.Tags.length}}"
               icon="pi pi-tags"></p-button>
             <ng-template #tooltipContent>
               <div class="flex items-center">

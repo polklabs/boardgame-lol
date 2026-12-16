@@ -13,6 +13,7 @@ import { TagEntity } from './Tag.entity';
 import { TagPlayerEntity } from './TagPlayer.entity';
 import { Nullable } from '../decorators/nullable.decorator';
 import { Enum } from '../decorators/enum.decorator';
+import { Exclude } from 'class-transformer';
 
 export type PlayerReturn = {
   Player: PlayerEntity;
@@ -28,6 +29,7 @@ export class PlayerEntity extends BaseEntity {
   PlayerId: string = '';
 
   @SecondaryKey
+  @Exclude()
   ClubId: string = '';
 
   @MinMax(1, CHARACTER_LIMIT_TINY, 'string')
@@ -47,6 +49,12 @@ export class PlayerEntity extends BaseEntity {
   get ScoringGames() {
     return this.PlayerGames.filter((x) => x.ScoringPlayer);
   }
+
+  @Ignore()
+  Rank = 0;
+
+  @Ignore()
+  IsRanked = false;
 
   @Ignore()
   @MinMax(0, 8, 'array')
@@ -87,12 +95,10 @@ export class PlayerEntity extends BaseEntity {
 
   @Ignore()
   ShortName: string = '';
-
   @Ignore()
   FullName: string = '';
-
   @Ignore()
-  hasMostWins: boolean = false;
+  FirstName: string = '';
 
   @Ignore()
   totalPoints = 0;
@@ -118,9 +124,10 @@ export class PlayerEntity extends BaseEntity {
   calculateWins() {
     calculationsComplete(this.PlayerGames.map((x) => x.Game));
     this.Wins = this.ScoringGames.filter((pg) => pg.Game?.place(0).includes(pg)).reverse();
-    this.WinCount = this.Wins.length;
-    this.LossCount = this.ScoringGames.length - this.WinCount;
-    this.NonScoreCount = this.PlayerGames.length - (this.WinCount + this.LossCount);
+    const winIds = new Set(this.Wins.map((x) => x.GameId));
+    this.WinCount = winIds.size;
+    this.LossCount = new Set(this.ScoringGames.filter((x) => !winIds.has(x.GameId))).size;
+    this.NonScoreCount = this.PlayerGames.filter((x) => !x.ScoringPlayer).length;
   }
 
   calculateBestGames() {
@@ -167,17 +174,21 @@ export class PlayerEntity extends BaseEntity {
   }
 
   static postCalculate(players: PlayerEntity[]) {
-    const maxWins = Math.max(...players.map((x) => x.Wins.length));
+    PlayerEntity.calculateNames(players);
+    PlayerEntity.calculateRank(players);
+  }
 
+  static calculateNames(players: PlayerEntity[]) {
     const nameMap = new Map<string, number>();
     players.forEach((p) => {
       const wordsArray = [...(p.Name.match(/\S+/g) ?? [])];
+      p.FirstName = wordsArray[0];
       if (wordsArray.length <= 1) {
         p.ShortName = p.Name;
       }
       switch (p.PreferredName) {
         case 'first':
-          p.ShortName = wordsArray[0];
+          p.ShortName = p.FirstName;
           break;
         case 'last':
           p.ShortName = wordsArray.at(-1) ?? p.Name;
@@ -200,8 +211,6 @@ export class PlayerEntity extends BaseEntity {
           break;
       }
       nameMap.set(p.ShortName, (nameMap.get(p.ShortName) ?? 0) + 1);
-
-      p.hasMostWins = p.Wins.length > 0 && p.Wins.length >= maxWins;
     });
 
     players.forEach((p) => {
@@ -214,6 +223,32 @@ export class PlayerEntity extends BaseEntity {
       } else {
         p.FullName = p.Name;
       }
+    });
+  }
+
+  static calculateRank(players: PlayerEntity[]) {
+    // if (this.WinCount > 0) {
+    //   this.Rank = this.WinCount + this.WinCount / this.ScoringGames.length;
+    // } else {
+    //   this.Rank = 0;
+    // }
+
+    players.sort((a, b) => {
+      const aTotal = a.WinCount + a.LossCount;
+      const bTotal = b.WinCount + b.LossCount;
+      const aRatio = aTotal > 0 ? a.WinCount / aTotal : 0;
+      const bRatio = bTotal > 0 ? b.WinCount / bTotal : 0;
+      return (
+        (b.IsRealPerson?1:0) - (a.IsRealPerson?1:0) ||
+        b.WinCount - a.WinCount ||
+        bRatio - aRatio ||
+        b.BestGames.length - a.BestGames.length ||
+        a.FullName.localeCompare(b.FullName)
+      );
+    });
+    players.forEach((p, i) => {
+      p.Rank = i + 1;
+      p.IsRanked = p.WinCount > 0 && p.IsRealPerson;
     });
   }
 }

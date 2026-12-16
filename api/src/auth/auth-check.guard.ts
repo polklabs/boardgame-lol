@@ -12,8 +12,6 @@ export class AuthCheckGuard implements CanActivate {
     const token = this.extractTokenFromHeader(request);
     if (!token) {
       return true;
-    } else {
-      // continue
     }
     try {
       const payload = await this.jwtService.verifyAsync(token, {
@@ -22,8 +20,8 @@ export class AuthCheckGuard implements CanActivate {
       // 💡 We're assigning the payload to the request object here
       // so that we can access it in our route handlers
       request['user'] = payload;
-    } finally {
-      // Continue
+    } catch {
+      // Invalid or expired tokens are treated as unauthenticated requests.
     }
     return true;
   }

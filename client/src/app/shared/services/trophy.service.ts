@@ -33,13 +33,14 @@ import { TrophyWinningPair } from '../trophies/trophy-winning-pair';
 import { TrophyPlayerIsCharacter } from '../trophies/trophy-player-is-character';
 import { TrophyPlayerIsRole } from '../trophies/trophy-player-is-role';
 import { TrophyEventChampion } from '../trophies/trophy-event-champion';
+import { TrophyBasic } from '../trophies/trophy-basic-name';
 
 @Injectable({
   providedIn: 'root',
 })
 export class TrophyService {
   private _trophies: Record<string, ITrophy> = {
-    MostWins: new TrophyMostWins(4),
+    MostWins: new TrophyMostWins(5),
     MostPlays: new TrophyMostPlays(4),
     LongestWinStreak: new TrophyLongestWinStreak(4),
     BestComeback: new TrophyComebackKid(4),
@@ -60,6 +61,7 @@ export class TrophyService {
     MostPlaysOneDay: new TrophyMostPlaysOneDay(1),
     FavXPlayerGame: new TrophyFavXPlayerGame(1),
     LastGroupWin: new TrophyLastGroupWin(1),
+    Basic: new TrophyBasic(1),
 
     // Tag Trophies
     FavCharacter: new TrophyFavoriteCharacter(3),

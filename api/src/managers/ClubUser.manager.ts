@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { isGuid } from 'libs/utils/guid-utils';
 import { ValidationError } from 'src/errors/validation.error';
 import { AuthorizationError } from 'src/errors/authorization.error';
-import { ClubUserEntity, TP, UserEntity } from 'libs/index';
+import { ClubUserEntity, TP, TW, UserEntity } from 'libs/index';
 import { UserManager } from './User.manager';
 
 @Injectable()
@@ -26,7 +26,7 @@ export class ClubUserManager extends BaseManager<ClubUserEntity> {
     if (isGuid(userId) && isGuid(clubId)) {
       const data = this.loadManyCustom(
         '',
-        `WHERE ${TP(ClubUserEntity, 'UserId')} = ? AND ${TP(ClubUserEntity, 'ClubId')} = ? LIMIT 1`,
+        `WHERE ${TW(ClubUserEntity, 'UserId')} AND ${TW(ClubUserEntity, 'ClubId')} LIMIT 1`,
         [userId, clubId],
       );
       if (data.length <= 0) {
@@ -43,7 +43,7 @@ export class ClubUserManager extends BaseManager<ClubUserEntity> {
     if (isGuid(userId) && isGuid(clubId)) {
       const data = this.loadManyCustom(
         '',
-        `WHERE ${TP(ClubUserEntity, 'UserId')} = ? AND ${TP(ClubUserEntity, 'ClubId')} = ? AND ${TP(ClubUserEntity, 'Admin')} = ? LIMIT 1`,
+        `WHERE ${TW(ClubUserEntity, 'UserId')} AND ${TW(ClubUserEntity, 'ClubId')} AND ${TW(ClubUserEntity, 'Admin')} LIMIT 1`,
         [userId, clubId!, '1'],
       );
       if (data.length <= 0) {
@@ -59,19 +59,19 @@ export class ClubUserManager extends BaseManager<ClubUserEntity> {
   loadManyWithUsername(clubId: string) {
     return this.db
       .AllRaw<ClubUserEntity>(
-        `SELECT ${TP(ClubUserEntity, '*')},
+        `SELECT ${this.getSelectAll()},
             ${TP(UserEntity, 'Username')} as usernameEmail
           FROM ${TP(ClubUserEntity)}
           INNER JOIN ${TP(UserEntity)} ON ${TP(UserEntity, 'UserId')} = ${TP(ClubUserEntity, 'UserId')}
-          WHERE ${TP(ClubUserEntity, 'ClubId')} = ?`,
+          WHERE ${TW(ClubUserEntity, 'ClubId')}`,
         [clubId],
       )
       .map((x) => new ClubUserEntity(x));
   }
 
-  put(userId: string, entity: ClubUserEntity) {
+  put(userId: string, ClubId: string, entity: ClubUserEntity) {
     const usernameEmail = entity.usernameEmail;
-    entity = this.new(entity);
+    entity = this.new({ ...entity, ClubId });
 
     if (!entity.UserId) {
       const user = this.userManager.findUser(usernameEmail);
@@ -93,8 +93,8 @@ export class ClubUserManager extends BaseManager<ClubUserEntity> {
     return this.runInsert(userId, entity, true);
   }
 
-  patch(userId: string, entity: ClubUserEntity) {
-    entity = this.new(entity);
+  patch(userId: string, ClubId: string, entity: ClubUserEntity) {
+    entity = this.new({ ...entity, ClubId });
 
     this.SanitizeInputs(entity);
     this.Validate(userId, entity);
@@ -104,10 +104,10 @@ export class ClubUserManager extends BaseManager<ClubUserEntity> {
     return this.runUpdate(userId, entity, true);
   }
 
-  delete(userId: string, entity: ClubUserEntity) {
+  delete(userId: string, clubId: string, entity: ClubUserEntity) {
     this.Validate(userId, entity);
 
-    return this.runDelete([entity.ClubId, entity.UserId], undefined, true);
+    return this.runDelete([clubId, entity.UserId], undefined, true);
   }
 
   public Validate(userId: string, entity: ClubUserEntity): string[] {

@@ -1,156 +1,133 @@
-import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../shared/services/api.service';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { DISPLAY_FIELDS, getAccessibleBackground, TagCategory, TagCategoryMapping, TagEntity } from 'libs/index';
-import { DialogModule } from 'primeng/dialog';
+import { DISPLAY_FIELDS, TagCategory, TagCategoryMapping, TagEntity } from 'libs/index';
 import { TextInputComponent } from '../../shared/components/form-components/textinput/textinput.component';
-import { ButtonModule, ButtonSeverity } from 'primeng/button';
+import { ButtonModule } from 'primeng/button';
 import { buildForm } from '../../shared/form.utils';
-import { KeyValuePipe } from '@angular/common';
 import { TagModule } from 'primeng/tag';
-import { ColorPickerModule } from 'primeng/colorpicker';
-import { TagComponent } from '../../shared/components/tag/tag.component';
 import { CheckboxComponent } from '../../shared/components/form-components/checkbox/checkbox.component';
-import { FieldsetModule } from 'primeng/fieldset';
-import { SortPipe } from '../../shared/pipes/sort.pipe';
 import { DropdownComponent } from '../../shared/components/form-components/dropdown/dropdown.component';
+import { HideDirective } from '../../shared/directives/hide.directive';
+import { DialogComponent } from '../../shared/components/dialog/dialog.component';
+import { uniqueValidator } from '../../shared/validators/unique.validator';
 import { Subscription } from 'rxjs';
-import { HideDirective } from "../../shared/directives/hide.directive";
+import { Router } from '@angular/router';
+import { MultiSelectComponent } from '../../shared/components/form-components/multi-select/multi-select.component';
+import { TooltipModule } from 'primeng/tooltip';
+import { DetailService } from '../../shared/services/detail.service';
+import { ColorSelectComponent } from "../../shared/components/form-components/color-select/color-select.component";
 
 type EntityType = TagEntity;
-
-const TAG_KEY_DISPLAY: Record<(typeof DISPLAY_FIELDS)[number], string> = {
-  DisplayOnBoardGames: 'BoardGames',
-  DisplayOnGames: 'Plays',
-  DisplayOnPlayerGames: 'Play Scores',
-  DisplayOnPlayers: 'Players',
-};
 
 @Component({
   selector: 'app-editor-tags',
   imports: [
-    KeyValuePipe,
     TagModule,
-    ColorPickerModule,
-    DialogModule,
     TextInputComponent,
     ButtonModule,
     FormsModule,
     ReactiveFormsModule,
-    TagComponent,
     CheckboxComponent,
-    FieldsetModule,
-    SortPipe,
     DropdownComponent,
-    HideDirective
+    HideDirective,
+    DialogComponent,
+    MultiSelectComponent,
+    TooltipModule,
+    ColorSelectComponent
 ],
   templateUrl: './editor-tags.component.html',
   styleUrl: './editor-tags.component.scss',
 })
-export class EditorTagsComponent implements OnInit, OnDestroy {
+export class EditorTagsComponent implements OnDestroy, OnChanges {
   private fb = inject(FormBuilder);
   private apiService = inject(ApiService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
+  private router = inject(Router);
+  private detail = inject(DetailService);
 
   @Input() editorVisible = false;
-  @Output() closeEditor = new EventEmitter<void>();
-  @Output() deleteEntity = new EventEmitter<void>();
-
-  presetColors: { severity: ButtonSeverity; color: string | null; text: string }[] = [
-    { severity: 'contrast', color: null, text: 'Default (White)' },
-    { severity: 'secondary', color: '#ffffff', text: 'Black' },
-    { severity: 'success', color: '#156934', text: 'Green' },
-    { severity: 'info', color: '#0e5780', text: 'Blue' },
-    { severity: 'warn', color: '#C2410C', text: 'Orange' },
-    { severity: 'help', color: '#380b61', text: 'Purple' },
-    { severity: 'danger', color: '#B91C1C', text: 'Red' },
-  ];
+  @Input() tag?: TagEntity;
+  @Input() standalone = true;
+  @Output() closeEditor = new EventEmitter<TagEntity>();
+  @Output() deleteEntity = new EventEmitter<TagEntity>();
 
   title = 'Manage Tags';
   isNew = false;
   addTagTag = new TagEntity({ Text: 'Add New', Color: '#334155', BackgroundColor: '#ffffff' });
 
-  categoryTypes = Object.entries(TagCategoryMapping).map(([value, x]) => ({ value, label: x.text }));
+  categoryTypes = Object.entries(TagCategoryMapping).map(([value, x]) => ({ value, label: `${x.text}` }));
   boardGames$ = this.apiService.boardGames.raw$;
 
-  tags: Record<string, TagEntity[]> = {};
-
-  tag?: TagEntity;
   entityType = TagEntity;
 
   formGroup!: FormGroup;
   hideFields: Set<keyof EntityType> = new Set();
 
-  subscription?: Subscription;
-
   bgColor = '';
+  usageCount = 0;
 
-  ngOnInit(): void {
-    this.apiService.tags.raw$.subscribe((tags) => {
-      this.tags = {};
-      tags.forEach((tag) => {
-        const keys = DISPLAY_FIELDS.filter((k) => tag[k] === true);
-        let key;
-        if (tag.Category) {
-          key = TagCategoryMapping[tag.Category].text;
-        } else if (keys.length >= 4) {
-          key = 'All';
-        } else if (keys.length > 1) {
-          key = 'Assorted';
-        } else {
-          key = keys.map((x) => TAG_KEY_DISPLAY[x]).join(' & ');
-        }
-        if (key in this.tags) {
-          this.tags[key].push(tag);
-        } else {
-          this.tags[key] = [tag];
-        }
-      });
-    });
+  subscriptions = new Subscription();
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if ('tag' in changes) {
+      this.updateEditor();
+    } else {
+      this.closeEditor.emit();
+    }
   }
 
   ngOnDestroy(): void {
-    this.subscription?.unsubscribe();
+    this.subscriptions.unsubscribe();
   }
 
-  editTag(tag: TagEntity) {
-    this.buildForm(tag);
-  }
+  updateEditor() {
+    if (this.tag) {
+      if (this.tag.TagId === '') {
+        this.title = 'New Tag';
+        this.isNew = true;
+      } else {
+        this.title = 'Edit Tag';
+        this.isNew = false;
+        this.usageCount = [
+          ...this.apiService.tagBoardGames.list.filter((x) => !x.Filter),
+          ...this.apiService.tagGames.list,
+          ...this.apiService.tagPlayerGames.list,
+          ...this.apiService.tagPlayers.list,
+        ].filter((x) => x.TagId === this.tag!.TagId).length;
+      }
 
-  newTag() {
-    this.buildForm(new TagEntity({ ClubId: this.apiService.clubId, Text: 'Example' }));
-  }
+      this.hideFields = new Set();
+      this.formGroup = buildForm(this.fb, this.entityType, new TagEntity());
+      this.getControl('Text')?.addValidators(uniqueValidator(this.apiService.tags, this.formGroup));
 
-  isFiltered(tag: TagEntity) {
-    return tag.DisplayOnBoardGameId !== null;
-  }
+      const instance = new TagEntity(this.tag);
+      instance.BoardGameFilter = this.tag.BoardGameFilter;
+      this.formGroup.patchValue(instance);
 
-  buildForm(tag: TagEntity) {
-    this.tag = tag;
-    if (this.tag?.TagId === '') {
-      this.title = 'New Tag';
-      this.isNew = true;
+      this.subscriptions.add(
+        this.getControl('Category')?.valueChanges.subscribe((value) => {
+          this.updateCategory(value);
+        }),
+      );
+
+      this.updateCategory(instance.Category);
     } else {
-      this.title = 'Edit Tag';
-      this.isNew = false;
+      // No Changes
     }
-
-    this.hideFields = new Set();
-    this.formGroup = buildForm(this.fb, this.entityType, new TagEntity());
-
-    const instance = new TagEntity(this.tag);
-    this.formGroup.patchValue(instance);
-
-    this.subscription = this.getControl('Category')?.valueChanges.subscribe((value) => {
-      this.updateCategory(value);
-    });
-
-    this.updateColor();
-    this.updateCategory(instance.Category);
-
     this.cdr.detectChanges();
   }
 
@@ -163,40 +140,27 @@ export class EditorTagsComponent implements OnInit, OnDestroy {
     return this.formGroup.get(key);
   }
 
-  updateCategory(category: TagCategory | null) {
-    if (category) {
-      DISPLAY_FIELDS.forEach((field) => {
-        const control = this.getControl(field);
-        control?.disable();
-        control?.setValue(TagCategoryMapping[category][field] === true);
-      });
+  updateCategory(category: TagCategory) {
+    DISPLAY_FIELDS.forEach((field) => {
+      const control = this.getControl(field);
+      control?.setValue(TagCategoryMapping[category][field] === true);
+    });
+    if ((this.getControl('BoardGameFilter')?.value.length ?? 0) > 0) {
+      this.getControl('OnPlayers')?.setValue(false);
     } else {
-      DISPLAY_FIELDS.forEach((field) => {
-        this.getControl(field)?.enable();
-      });
+      // Leave as is
     }
   }
 
-  setColor(color: string | object | null) {
-    console.log('setColor', color);
-    const control = this.getControl('Color');
-    control?.setValue(color);
-    control?.markAsTouched();
-    control?.markAsDirty();
-    control?.updateValueAndValidity();
-    this.updateColor();
-  }
-
-  updateColor() {
-    const control = this.getControl('Color');
-    if (control?.valid) {
-      this.bgColor = getAccessibleBackground(control?.value);
+  showTagUsage() {
+    if (this.tag) {
+      this.detail.showDetail(this.tag);
     } else {
-      this.bgColor = '';
+      // Skip
     }
   }
 
-  async submit() {
+  async submit(close: boolean) {
     this.formGroup.markAllAsTouched();
     if (this.formGroup.invalid || !this.tag) {
       return;
@@ -204,8 +168,12 @@ export class EditorTagsComponent implements OnInit, OnDestroy {
       const result = await this.apiService.postTag(this.tag.TagId === '', new TagEntity(this.formGroup.getRawValue()));
       if (result) {
         this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Saved Tag' });
-        this.tag = undefined;
-        this.title = 'Manage Tags';
+        if (close) {
+          this.closeEditor.emit(result);
+        } else {
+          this.tag = result;
+          this.updateEditor();
+        }
       } else {
         // Do nothing
       }
@@ -224,8 +192,8 @@ export class EditorTagsComponent implements OnInit, OnDestroy {
         const result = await this.apiService.deleteTag(this.tag!.TagId);
         if (result) {
           this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Deleted Tag' });
-          this.tag = undefined;
-          this.title = 'Manage Tags';
+          this.closeEditor.emit();
+          this.router.navigateByUrl(`/club/${this.apiService.club?.ClubId}`);
         } else {
           // Do nothing
         }
