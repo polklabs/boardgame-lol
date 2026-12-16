@@ -86,7 +86,7 @@ export class ClubUserManager extends BaseManager<ClubUserEntity> {
     }
 
     this.SanitizeInputs(entity);
-    this.Validate(userId, entity);
+    this.Validate(userId, entity, [true]);
 
     this.CheckForeignKeys(entity);
 
@@ -97,7 +97,7 @@ export class ClubUserManager extends BaseManager<ClubUserEntity> {
     entity = this.new({ ...entity, ClubId });
 
     this.SanitizeInputs(entity);
-    this.Validate(userId, entity);
+    this.Validate(userId, entity, [false]);
 
     this.CheckForeignKeys(entity);
 
@@ -105,17 +105,17 @@ export class ClubUserManager extends BaseManager<ClubUserEntity> {
   }
 
   delete(userId: string, clubId: string, entity: ClubUserEntity) {
-    this.Validate(userId, entity);
+    this.Validate(userId, entity, [false]);
 
     return this.runDelete([clubId, entity.UserId], undefined, true);
   }
 
-  public Validate(userId: string, entity: ClubUserEntity): string[] {
+  public Validate(userId: string, entity: ClubUserEntity, isNew: boolean[]): string[] {
     const errors = super.Validate(userId, entity);
 
     // Other validation checks
 
-    if (entity.UserId === userId) {
+    if (isNew[0] === false && entity.UserId === userId) {
       errors.push('You cannot edit your own access');
     } else {
       // continue
