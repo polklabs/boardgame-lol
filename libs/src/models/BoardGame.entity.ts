@@ -27,15 +27,17 @@ export type WinCount = {
   plays: number;
   winPercent: number;
   totalPoints?: number;
+  totalTime?: number;
   boardGame: BoardGameEntity | null | undefined;
 };
 
-export const ScoreTypes = ['points', 'rank', 'win-lose'] as const;
+export const ScoreTypes = ['points', 'rank', 'win-lose', 'time'] as const;
 export type ScoreType = (typeof ScoreTypes)[number];
 export const ScoreTypeMapping: Record<ScoreType, string> = {
   points: 'Points',
   rank: 'Ranked',
   'win-lose': 'Win/Lose',
+  'time': 'Time'
 } as const;
 
 export const CopyAttrs = ['P', 'Np', 'S', 'T', 'Tp', 'N'] as const;
@@ -205,7 +207,7 @@ export class BoardGameEntity extends BaseEntity {
     calculationsComplete(this.Games);
 
     const scores = this.Games.flatMap((g) => g.Scores).filter((x) => !!x.Points);
-    if (this.ScoreType === 'points') {
+    if (this.ScoreType === 'points' || this.ScoreType === 'time') {
       this.MaxScore = Math.max(...scores.map((pg) => pg.Points ?? 0), -Infinity);
       this.MinScore = Math.min(...scores.map((pg) => pg.Points ?? 0), Infinity);
 
@@ -231,7 +233,16 @@ export class BoardGameEntity extends BaseEntity {
 
   static postCalculate(boardGames: BoardGameEntity[]) {
     const getPoints = (playerGame: PlayerGameEntity, curr?: number) => {
-      if (playerGame.Game?.BoardGame?.ScoreType === 'points') {
+      const scoreType = playerGame.Game?.BoardGame?.ScoreType;
+      if (scoreType === 'points') {
+        return (curr ?? 0) + (playerGame.Points ?? 0);
+      } else {
+        return undefined;
+      }
+    };
+    const getTime = (playerGame: PlayerGameEntity, curr?: number) => {
+      const scoreType = playerGame.Game?.BoardGame?.ScoreType;
+      if (scoreType === 'time') {
         return (curr ?? 0) + (playerGame.Points ?? 0);
       } else {
         return undefined;
@@ -256,6 +267,7 @@ export class BoardGameEntity extends BaseEntity {
               winRow.nonScoreCount += 1 - played;
               winRow.winPercent = winRow.plays > 0 ? (winRow.wins / winRow.plays) * 100 : 0;
               winRow.totalPoints = getPoints(pg, winRow.totalPoints);
+              winRow.totalTime = getTime(pg, winRow.totalTime);
             } else {
               bg.WinCounts.push({
                 playerId: p.PlayerId,
@@ -267,6 +279,7 @@ export class BoardGameEntity extends BaseEntity {
                 winPercent: won ? 100 : 0,
                 nonScoreCount: 1 - played,
                 totalPoints: getPoints(pg),
+                totalTime: getTime(pg),
                 boardGame: pg.Game?.BoardGame,
               });
             }

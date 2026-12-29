@@ -44,7 +44,7 @@ export class GamesTableComponent implements OnInit {
     { id: 'EventsName', name: 'Event', dataType: 'text', shrink: true },
     { id: 'dateSortOrder', name: 'Date', dataType: 'date', rowSpan: true },
     { id: 'BoardGameName', name: 'Game', dataType: 'text' },
-    { id: 'HighScore', name: 'Points', dataType: 'score', boardGame: (x) => x.BoardGame },
+    { id: 'HighScore', name: 'Score', dataType: 'score', boardGame: (x) => x.BoardGame },
     { id: 'WinnerTeams', name: 'Winner(s)', dataType: 'array', keys: 'DisplayNameShort', hasLinks: true },
     { id: 'Notes', class: 'notes-column', dataType: 'text' },
     { id: 'PlayerCount', name: 'Players', dataType: 'number' },

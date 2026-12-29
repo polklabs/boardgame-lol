@@ -124,7 +124,7 @@ export class EditorPlayerGameComponent implements OnChanges, OnDestroy {
     if (scoring && points === null) {
       if (this.scoreType === 'win-lose') {
         this.getControl('Points')?.setValue(false);
-      } else if (this.scoreType === 'points' || this.scoreType === 'rank') {
+      } else if (this.scoreType === 'points' || this.scoreType === 'rank' || this.scoreType === 'time') {
         this.getControl('Points')?.setValue(0);
       } else {
         // Non Player

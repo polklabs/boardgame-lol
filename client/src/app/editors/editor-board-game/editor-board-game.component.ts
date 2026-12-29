@@ -166,13 +166,17 @@ export class EditorBoardGameComponent implements OnChanges, OnDestroy {
       this.hideFields.delete('ExampleScore');
       this.hideFields.delete('PointAdjustBase');
       this.hideFields.delete('PointAdjustStep');
-      this.hideFields.delete('HigherWins');
     } else {
       this.hideFields.add('ScorePrefix');
       this.hideFields.add('ScoreSuffix');
       this.hideFields.add('ExampleScore');
       this.hideFields.add('PointAdjustBase');
       this.hideFields.add('PointAdjustStep');
+    }
+
+    if (score?.value === 'points' || score?.value === 'time') {
+      this.hideFields.delete('HigherWins');
+    } else {
       this.hideFields.add('HigherWins');
     }
   }

@@ -7,6 +7,13 @@
         <div class="empty-trophy"></div>
       }
     }
+    @case ('time') {
+      @if (score.Won) {
+        <i class="pi pi-stopwatch" style="color: gold"></i>
+      } @else {
+        <div class="empty-trophy"></div>
+      }
+    }
     @case ('rank') {
       @if (score.Points !== null && score.Points < 3) {
         <i class="pi pi-trophy" [ngStyle]="{ color: getTrophyColor() }"></i>

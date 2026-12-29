@@ -45,7 +45,7 @@ export class PlayDetailComponent implements AfterViewInit {
 
   columns: Column<PlayerGameEntity>[] = [
     { id: 'DisplayNameFull', name: 'Name', dataType: 'custom' },
-    { id: 'Points', dataType: 'score', boardGame: (row) => row.Game?.BoardGame },
+    { id: 'Points', name: 'Score', dataType: 'score', boardGame: (row) => row.Game?.BoardGame },
     { id: 'Tags', dataType: 'tag', fieldFunc: (x) => x.Tags.filter((t) => !t.Category) },
     ...getTagColumns('OnPlayerGames'),
   ];

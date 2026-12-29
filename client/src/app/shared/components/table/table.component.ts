@@ -97,7 +97,9 @@ export class TableComponent<T extends object> implements OnChanges, AfterContent
 
     this.cols = this.columns.filter((col) => {
       if (col.dataType === 'score') {
-        if (this.rows.every((r) => col.boardGame(r)?.ScoreType !== 'points')) {
+        if (
+          this.rows.every((r) => !(col.boardGame(r)?.ScoreType === 'points' || col.boardGame(r)?.ScoreType === 'time'))
+        ) {
           return false;
         } else {
           // Continue

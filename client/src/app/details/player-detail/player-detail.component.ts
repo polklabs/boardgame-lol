@@ -63,6 +63,11 @@ export class PlayerDetailComponent implements AfterViewInit {
           value: p.totalPoints > 0 ? p.totalPoints : undefined,
         },
         {
+          title: 'Total Time',
+          value: p.totalTime > 0 ? p.totalTime : undefined,
+          isTime: true
+        },
+        {
           title: 'Best Game(s)',
           value: p.BestGameWins,
           content: p.BestGames,
@@ -95,7 +100,7 @@ export class PlayerDetailComponent implements AfterViewInit {
     { id: 'won', name: '', dataType: 'custom', class: 'shrink' },
     { id: 'Date', dataType: 'date', fieldFunc: (x) => x.Game!.Date },
     { id: 'Game', dataType: 'text', fieldFunc: (x) => x.Game!.BoardGame!.Name },
-    { id: 'Points', dataType: 'score', boardGame: (row) => row.Game?.BoardGame },
+    { id: 'Points', name: 'Score', dataType: 'score', boardGame: (row) => row.Game?.BoardGame },
     { id: 'Name', name: 'Team Name', dataType: 'text' },
 
     { id: 'Tags', dataType: 'tag', fieldFunc: (x) => x.Tags.filter((t) => !t.Category) },

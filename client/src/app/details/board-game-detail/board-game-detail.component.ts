@@ -8,7 +8,7 @@ import { getTagColumns } from '../../shared/helpers/data.helper';
 import { DetailService } from '../../shared/services/detail.service';
 import { ApiService } from '../../shared/services/api.service';
 import { DialogComponent } from '../../shared/components/dialog/dialog.component';
-import { ButtonModule } from "primeng/button";
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-board-game-detail',
@@ -36,12 +36,17 @@ export class BoardGameDetailComponent implements AfterViewInit {
           value: bg.AveragePlayers,
         },
         { title: 'Players - Unique', value: bg.UniquePlayers },
-        { title: 'High Score', value: Math.abs(bg.MaxScore) !== Infinity ? bg.MaxScore : undefined },
-        { title: 'Low Score', value: Math.abs(bg.MinScore) !== Infinity ? bg.MinScore : undefined },
-        { title: 'Avg Score', value: Math.abs(bg.AverageScore) !== Infinity ? bg.AverageScore : undefined },
+        { title: 'High Score', value: Math.abs(bg.MaxScore) !== Infinity ? bg.MaxScore : undefined, boardGame: bg },
+        { title: 'Low Score', value: Math.abs(bg.MinScore) !== Infinity ? bg.MinScore : undefined, boardGame: bg },
+        {
+          title: 'Avg Score',
+          value: Math.abs(bg.AverageScore) !== Infinity ? bg.AverageScore : undefined,
+          boardGame: bg,
+        },
         {
           title: 'Avg Win Score',
           value: Math.abs(bg.AverageWinningScore) !== Infinity ? bg.AverageWinningScore : undefined,
+          boardGame: bg,
         },
         { title: 'Tags', content: bg.Tags.filter((t) => !t.Category) },
         ...getTagColumns<BoardGameEntity>('OnBoardGames').map((x) => ({
@@ -60,6 +65,7 @@ export class BoardGameDetailComponent implements AfterViewInit {
     { id: 'losses', sort: true, dataType: 'number' },
     { id: 'winPercent', name: 'Win %', sort: true, dataType: 'number', suffix: '%' },
     { id: 'totalPoints', name: 'Total Points', sort: true, dataType: 'score', boardGame: (row) => row.boardGame },
+    { id: 'totalTime', name: 'Total Time', sort: true, dataType: 'score', boardGame: (row) => row.boardGame },
     { id: 'nonScoreCount', name: 'Non-Scoring', sort: true, dataType: 'number' },
     { id: 'tags', dataType: 'tag', fieldFunc: (x) => x.Tags.filter((t) => !t.Category) },
     ...getTagColumns('OnPlayers'),

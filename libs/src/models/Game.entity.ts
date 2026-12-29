@@ -145,7 +145,10 @@ export class GameEntity extends BaseEntity {
   }
 
   getPlayerCount() {
-    return this.Players ?? (new Set(this.Scores.filter(x => x.ScoringPlayer).flatMap(x => x.Players.map(p => p.PlayerId)))).size;
+    return (
+      this.Players ??
+      new Set(this.Scores.filter((x) => x.ScoringPlayer).flatMap((x) => x.Players.map((p) => p.PlayerId))).size
+    );
   }
 
   calculate() {
@@ -172,7 +175,7 @@ export class GameEntity extends BaseEntity {
       ...new Set([
         ...initialValues,
         ...this.Scores.filter((x) => x.ScoringPlayer)
-          .map((x) => (this.ScoreType === 'points' ? x.VirtualPoints : x.Points))
+          .map((x) => (this.ScoreType === 'points' || this.ScoreType === 'time' ? x.VirtualPoints : x.Points))
           .filter((x) => x !== null),
       ]),
     ];
@@ -188,7 +191,7 @@ export class GameEntity extends BaseEntity {
     }
 
     this.Scores.forEach((s) => {
-      const score = this.ScoreType === 'points' ? s.VirtualPoints : s.Points;
+      const score = (this.ScoreType === 'points' || this.ScoreType === 'time') ? s.VirtualPoints : s.Points;
       if (score !== null) {
         const bucket = scoreBuckets.indexOf(score);
         this.Places[bucket].add(s);

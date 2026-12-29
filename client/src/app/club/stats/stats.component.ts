@@ -73,6 +73,7 @@ export class StatsComponent implements OnInit {
     { label: ScoreTypeMapping['win-lose'], color: COLORS[0], value: 0 },
     { label: ScoreTypeMapping['points'], color: COLORS[1], value: 0 },
     { label: ScoreTypeMapping['rank'], color: COLORS[2], value: 0 },
+    { label: ScoreTypeMapping['time'], color: COLORS[3], value: 0 },
   ];
 
   boardGameMeterMax = 0;
@@ -210,6 +211,7 @@ export class StatsComponent implements OnInit {
     this.gameTypeMeter[0].value = plays.reduce((prev, curr) => prev + (curr.ScoreType === 'win-lose' ? 1 : 0), 0);
     this.gameTypeMeter[1].value = plays.reduce((prev, curr) => prev + (curr.ScoreType === 'points' ? 1 : 0), 0);
     this.gameTypeMeter[2].value = plays.reduce((prev, curr) => prev + (curr.ScoreType === 'rank' ? 1 : 0), 0);
+    this.gameTypeMeter[3].value = plays.reduce((prev, curr) => prev + (curr.ScoreType === 'time' ? 1 : 0), 0);
     this.gameTypeMeter.sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
 
     this.boardGameMeter = [];

@@ -198,20 +198,11 @@
             @switch (game?.BoardGame?.ScoreType) {
               <!-- POINTS -->
               @case ('points') {
-                @if (getValue('WinOverride')) {
-                  <p-checkbox
-                    pTooltip="Winner Override"
-                    [ngModel]="playerGame.TieBreaker"
-                    (onChange)="tieBreak(playerGame, $event.checked)"
-                    [binary]="true" />
-                }
-                @if (playerGame.VirtualPoints === maxVirtualPoints) {
-                  <i class="pi pi-trophy" style="color: gold"></i>
-                } @else {
-                  <div class="empty-trophy"></div>
-                }
-                <span class="player-name">{{ playerGame.DisplayNameShort }}:</span>
-                <span>{{ playerGame.Points | score: game?.BoardGame }}</span>
+                <ng-container [ngTemplateOutlet]="timePoints"></ng-container>
+              }
+              <!-- TIME -->
+              @case ('time') {
+                <ng-container [ngTemplateOutlet]="timePoints"></ng-container>
               }
               <!-- RANK -->
               @case ('rank') {
@@ -236,6 +227,22 @@
                 <span>{{ playerGame.DisplayNameShort }}</span>
               }
             }
+            <ng-template #timePoints>
+              @if (getValue('WinOverride')) {
+                <p-checkbox
+                  pTooltip="Winner Override"
+                  [ngModel]="playerGame.TieBreaker"
+                  (onChange)="tieBreak(playerGame, $event.checked)"
+                  [binary]="true" />
+              }
+              @if (playerGame.VirtualPoints === maxVirtualPoints) {
+                <i class="pi pi-trophy" style="color: gold"></i>
+              } @else {
+                <div class="empty-trophy"></div>
+              }
+              <span class="player-name">{{ playerGame.DisplayNameShort }}:</span>
+              <span>{{ playerGame.Points | score: game?.BoardGame }}</span>
+            </ng-template>
           } @else {
             <i class="pi pi-ban"></i>
             <span>{{ playerGame.DisplayNameShort }}</span>
@@ -248,7 +255,7 @@
               severity="help"
               [rounded]="true"
               [text]="true"
-              badge="{{playerGame.Tags.length}}"
+              badge="{{ playerGame.Tags.length }}"
               icon="pi pi-tags"></p-button>
             <ng-template #tooltipContent>
               <div class="flex items-center">

@@ -53,6 +53,7 @@ export function sortPlayerGames(
       case 'rank':
         sortValue = (a.Points ?? Infinity) - (b.Points ?? Infinity);
         break;
+      case 'time':
       case 'points':
         sortValue = (b.VirtualPoints ?? -Infinity) - (a.VirtualPoints ?? -Infinity);
         break;

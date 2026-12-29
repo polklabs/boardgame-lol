@@ -104,6 +104,9 @@ export class PlayerEntity extends BaseEntity {
   totalPoints = 0;
 
   @Ignore()
+  totalTime = 0;
+
+  @Ignore()
   calculated = false;
 
   constructor(partial: Partial<PlayerEntity> = {}, copyIgnored = false) {
@@ -118,7 +121,9 @@ export class PlayerEntity extends BaseEntity {
     this.calculateWorstGames();
     this.calculateSeen();
     this.calculateTotalPoints();
+    this.calculateTotalTime();
     this.calculated = true;
+    console.log(this);
   }
 
   calculateWins() {
@@ -169,6 +174,13 @@ export class PlayerEntity extends BaseEntity {
   calculateTotalPoints() {
     this.totalPoints = this.ScoringGames.reduce(
       (prev, curr) => prev + (curr.Game?.ScoreType === 'points' ? (curr.Points ?? 0) : 0),
+      0,
+    );
+  }
+
+  calculateTotalTime() {
+    this.totalTime = this.ScoringGames.reduce(
+      (prev, curr) => prev + (curr.Game?.ScoreType === 'time' ? (curr.Points ?? 0) : 0),
       0,
     );
   }
