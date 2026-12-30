@@ -34,3 +34,4 @@ export * from './utils/guid-utils';
 export * from './utils/entity-utils';
 export * from './utils/helper-utils';
 export * from './utils/color-utils';
+export * from './utils/time-utils';

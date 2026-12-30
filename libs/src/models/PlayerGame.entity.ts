@@ -73,6 +73,19 @@ export class PlayerGameEntity extends BaseEntity {
   @Ignore()
   ScoringPlayer = true;
 
+  // Time helpers
+  @Ignore()
+  @MinMax(0, undefined, 'number')
+  HoursHelper: number = 0;
+
+  @Ignore()
+  @MinMax(0, undefined, 'number')
+  MinutesHelper: number = 0;
+
+  @Ignore()
+  @MinMax(0, undefined, 'number')
+  SecondsHelper: number = 0;
+
   @Ignore()
   calculated = false;
 

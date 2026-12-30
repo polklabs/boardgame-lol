@@ -9,7 +9,7 @@ import {
   SimpleChanges,
   inject,
 } from '@angular/core';
-import { PlayerEntity, PlayerGameEntity, ScoreType } from 'libs/index';
+import { PlayerEntity, PlayerGameEntity, pointsToTime, ScoreType, TimeToPoints } from 'libs/index';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
 import { buildForm } from '../../shared/form.utils';
@@ -27,7 +27,7 @@ import { Subscription } from 'rxjs';
 import { TextInputComponent } from '../../shared/components/form-components/textinput/textinput.component';
 import { DropdownComponent } from '../../shared/components/form-components/dropdown/dropdown.component';
 import { HideDirective } from '../../shared/directives/hide.directive';
-import { DialogComponent } from "../../shared/components/dialog/dialog.component";
+import { DialogComponent } from '../../shared/components/dialog/dialog.component';
 
 type EntityType = PlayerGameEntity;
 
@@ -47,8 +47,8 @@ type EntityType = PlayerGameEntity;
     DropdownComponent,
     TextInputComponent,
     HideDirective,
-    DialogComponent
-],
+    DialogComponent,
+  ],
   templateUrl: './editor-player-game.component.html',
   styleUrl: './editor-player-game.component.scss',
 })
@@ -101,6 +101,7 @@ export class EditorPlayerGameComponent implements OnChanges, OnDestroy {
 
       this.updateTeamName(instance.Team);
       this.updateNonScoring(instance.ScoringPlayer);
+      this.pointsToTimes();
 
       this.subscriptions.add(
         this.getControl('Team')?.valueChanges.subscribe((value) => {
@@ -138,11 +139,45 @@ export class EditorPlayerGameComponent implements OnChanges, OnDestroy {
     if (scoring) {
       this.getControl('Points')?.addValidators(this.pointValidator);
       this.hideFields.delete('Points');
+      this.hideFields.delete('HoursHelper');
+      this.hideFields.delete('MinutesHelper');
+      this.hideFields.delete('SecondsHelper');
     } else {
       this.getControl('Points')?.removeValidators(this.pointValidator);
       this.hideFields.add('Points');
+      this.hideFields.add('HoursHelper');
+      this.hideFields.add('MinutesHelper');
+      this.hideFields.add('SecondsHelper');
     }
     this.getControl('Points')?.updateValueAndValidity();
+    this.getControl('HoursHelper')?.updateValueAndValidity();
+    this.getControl('MinutesHelper')?.updateValueAndValidity();
+    this.getControl('SecondsHelper')?.updateValueAndValidity();
+  }
+
+  pointsToTimes() {
+    if (this.scoreType === 'time') {
+      const points = this.getValue('Points') as number;
+      const dur = pointsToTime(points);
+
+      this.getControl('SecondsHelper')?.setValue(dur.seconds);
+      this.getControl('MinutesHelper')?.setValue(dur.minutes);
+      this.getControl('HoursHelper')?.setValue(dur.hours);
+    } else {
+      // Continue
+    }
+  }
+
+  timesToPoints() {
+    if (this.scoreType === 'time') {
+      const seconds = this.getValue('SecondsHelper') as number;
+      const minutes = this.getValue('MinutesHelper') as number;
+      const hours = this.getValue('HoursHelper') as number;
+      const points = TimeToPoints({ hours, minutes, seconds });
+      this.getControl('Points')?.setValue(points);
+    } else {
+      // Continue
+    }
   }
 
   updateTeamName(team: boolean) {
@@ -194,7 +229,7 @@ export class EditorPlayerGameComponent implements OnChanges, OnDestroy {
     this.playerEditorVisible = false;
   }
 
-  async submit() {
+  submit() {
     if (this.scoreType === 'win-lose') {
       if (this.getControl('ScoringPlayer')) {
         const won = this.getControl('Points')?.value;
@@ -205,6 +240,7 @@ export class EditorPlayerGameComponent implements OnChanges, OnDestroy {
     } else {
       // Continue
     }
+    this.timesToPoints();
 
     const toReturn = this.formGroup.getRawValue();
     if (toReturn.Team) {
@@ -232,7 +268,7 @@ export class EditorPlayerGameComponent implements OnChanges, OnDestroy {
         acceptIcon: 'none',
         rejectIcon: 'none',
         rejectButtonStyleClass: 'p-button-text',
-        accept: async () => {
+        accept: () => {
           this.deleteEntity.emit(this.playerGame);
         },
       });

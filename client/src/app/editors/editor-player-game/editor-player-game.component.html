@@ -43,9 +43,9 @@
             (addNew)="addPlayer()"></app-dropdown>
         }
 
-        <div class="flex gap-4 justify-content-space-between">
+        <div class="flex-nowrap gap-4 justify-content-space-between">
           <app-checkbox formControlName="ScoringPlayer" label="Has Score" [appHide]="hideFields"></app-checkbox>
-          @if (scoreType === 'points' || scoreType === 'time') {
+          @if (scoreType === 'points') {
             <app-number-input
               style="flex-grow: 1"
               formControlName="Points"
@@ -55,6 +55,28 @@
               [boardGame]="playerGame.Game?.BoardGame"></app-number-input>
           } @else if (scoreType === 'win-lose') {
             <app-checkbox formControlName="Points" label="Won Game" [hiddenFields]="hideFields"></app-checkbox>
+          } @else if (scoreType === 'time') {
+            <app-number-input
+              style="flex-grow: 1"
+              formControlName="HoursHelper"
+              label="Hours"
+              [entityType]="entityType"
+              [appHide]="hideFields"
+              [boardGame]="playerGame.Game?.BoardGame"></app-number-input>
+            <app-number-input
+              style="flex-grow: 1"
+              formControlName="MinutesHelper"
+              label="Minutes"
+              [entityType]="entityType"
+              [appHide]="hideFields"
+              [boardGame]="playerGame.Game?.BoardGame"></app-number-input>
+            <app-number-input
+              style="flex-grow: 1"
+              formControlName="SecondsHelper"
+              label="Seconds"
+              [entityType]="entityType"
+              [appHide]="hideFields"
+              [boardGame]="playerGame.Game?.BoardGame"></app-number-input>
           }
         </div>
 
