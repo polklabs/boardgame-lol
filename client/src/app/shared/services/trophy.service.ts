@@ -34,6 +34,8 @@ import { TrophyPlayerIsCharacter } from '../trophies/trophy-player-is-character'
 import { TrophyPlayerIsRole } from '../trophies/trophy-player-is-role';
 import { TrophyEventChampion } from '../trophies/trophy-event-champion';
 import { TrophyBasic } from '../trophies/trophy-basic-name';
+import { TrophyLongestTime } from '../trophies/trophy-longest-time';
+import { TrophyBestTime } from '../trophies/trophy-best-time';
 
 @Injectable({
   providedIn: 'root',
@@ -44,6 +46,7 @@ export class TrophyService {
     MostPlays: new TrophyMostPlays(4),
     LongestWinStreak: new TrophyLongestWinStreak(4),
     BestComeback: new TrophyComebackKid(4),
+    LongestTime: new TrophyLongestTime(4),
     TrophyEventChampion: new TrophyEventChampion(3),
     MaxUniqueWins: new TrophyMaxUniqueWins(3),
     MostTies: new TrophyMostTies(3),
@@ -55,6 +58,7 @@ export class TrophyService {
     BestFriends: new TrophyBestFriends(3),
     TeamPlayer: new TrophyTeamPlayer(3),
     Hoarder: new TrophyHoarder(2),
+    BestTime: new TrophyBestTime(2),
     GameChanger: new TrophyGameChanger(2),
     NewPlayer: new TrophyNewPlayer(2),
     MostWeekendWins: new TrophyMostWeekendWins(1),

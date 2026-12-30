@@ -11,6 +11,7 @@ export abstract class ITrophy {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   array: any[] = [];
   value: number = 0;
+  isTime = false;
   showValue = true;
   showArray = true;
 

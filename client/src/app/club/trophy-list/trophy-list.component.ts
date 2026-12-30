@@ -48,6 +48,7 @@ export class TrophyListComponent implements OnInit, OnDestroy, OnChanges {
         subtitle: x.subtitle,
         content: x.showArray ? x.array : undefined,
         value: x.showValue ? x.value : undefined,
+        isTime: x.isTime,
       }));
   }
 }
