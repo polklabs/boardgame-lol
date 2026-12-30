@@ -77,26 +77,31 @@
           <div #addPointGroup class="add-point-group">
             @if (selectedPlayerScores.length > 0) {
               @if (selectedPlayerScores[0].ScoringPlayer) {
-                @if (game?.BoardGame?.ScoreType === 'points') {
-                  @for (adjust of pointGroupButtonValues; track adjust) {
+                @if (game?.BoardGame?.ScoreType === 'points' || game?.BoardGame?.ScoreType === 'time') {
+                  @for (adjust of pointGroupButtonValues; track adjust[0]) {
                     <div class="button-group">
                       <p-button
-                        label="+{{ adjust }}"
+                        label="+{{ adjust[1] }}"
                         variant="outlined"
                         severity="success"
-                        (onClick)="addPoints(adjust)" />
+                        (onClick)="addPoints(adjust[0])" />
                       <p-button
-                        label="-{{ adjust }}"
+                        label="-{{ adjust[1] }}"
                         variant="outlined"
                         severity="warn"
-                        (onClick)="addPoints(-1 * adjust)" />
+                        (onClick)="addPoints(-1 * adjust[0])" />
                     </div>
                   }
 
                   <div class="add-point-group-spacer"></div>
 
                   <div class="button-group">
-                    <p-button label="+-" variant="outlined" severity="info" (onClick)="customPoints()" />
+                    <p-button
+                      label="+-"
+                      variant="outlined"
+                      severity="info"
+                      [disabled]="game?.BoardGame?.ScoreType === 'time'"
+                      (onClick)="customPoints()" />
                     <p-button label="=0" variant="outlined" severity="danger" (onClick)="setPoints(0)" />
                   </div>
                 }

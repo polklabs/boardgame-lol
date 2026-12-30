@@ -56,6 +56,16 @@ type EntityType = GameEntity;
 const BUTTON_WIDTH = 44;
 const BUTTON_GAP = 4;
 const POINT_VALUES = [1, 5, 10, 50, 100, 150, 200];
+const TIME_VALUES: [number, string][] = [
+  [1 * 60 * 60, '1hr'],
+  [45 * 60, '45m'],
+  [30 * 60, '30m'],
+  [20 * 60, '20m'],
+  [10 * 60, '10m'],
+  [1 * 60, '1m'],
+  [30, '30s'],
+  [1, '1s'],
+];
 
 @Component({
   selector: 'app-editor-game',
@@ -126,7 +136,7 @@ export class EditorGameComponent extends WakeLockWrapper implements OnChanges, O
 
   maxVirtualPoints = 0;
 
-  pointGroupButtonValues: number[] = [];
+  pointGroupButtonValues: [number, string][] = [];
 
   showAdvanced = false;
 
@@ -267,13 +277,24 @@ export class EditorGameComponent extends WakeLockWrapper implements OnChanges, O
 
     const pointBase = this.game?.BoardGame?.PointAdjustBase ?? null;
     const pointStep = this.game?.BoardGame?.PointAdjustStep ?? null;
-    if (pointBase === null && pointStep === null) {
+    if (this.game?.ScoreType === 'time') {
       for (let i = 0; i < count; i++) {
-        this.pointGroupButtonValues.push(POINT_VALUES[i] ?? (this.pointGroupButtonValues.at(-1) ?? 0) + 100);
+        const val = TIME_VALUES[i];
+        if (val) {
+          this.pointGroupButtonValues.push(val);
+        } else {
+          // Empty list
+        }
+      }
+    } else if (pointBase === null && pointStep === null) {
+      for (let i = 0; i < count; i++) {
+        const val = POINT_VALUES[i] ?? (this.pointGroupButtonValues.at(-1) ?? [0, '0'])[0] + 100;
+        this.pointGroupButtonValues.push([val, `${val}`]);
       }
     } else {
       for (let i = 0; i < count; i++) {
-        this.pointGroupButtonValues.push((pointBase || 1) + (pointStep || 1) * i);
+        const val = (pointBase || 1) + (pointStep || 1) * i;
+        this.pointGroupButtonValues.push([val, `${val}`]);
       }
     }
   }
@@ -320,7 +341,7 @@ export class EditorGameComponent extends WakeLockWrapper implements OnChanges, O
   }
 
   updateOrdering() {
-    if (this.game?.BoardGame?.ScoreType === 'rank') {
+    if (this.game?.ScoreType === 'rank') {
       let nonPlayers = 0;
       for (let i = 0; i < this.playerScores.length; i++) {
         const pg = this.playerScores[i];
@@ -349,7 +370,7 @@ export class EditorGameComponent extends WakeLockWrapper implements OnChanges, O
   }
 
   updateScoring() {
-    switch (this.game?.BoardGame?.ScoreType) {
+    switch (this.game?.ScoreType) {
       case 'rank':
         this.updateOrdering();
         break;
@@ -375,7 +396,7 @@ export class EditorGameComponent extends WakeLockWrapper implements OnChanges, O
   }
 
   getTrophyColor(playerGame: PlayerGameEntity): string {
-    if (this.game?.BoardGame?.ScoreType === 'rank') {
+    if (this.game?.ScoreType === 'rank') {
       if (playerGame.Points === 0) {
         return 'gold';
       } else if (playerGame.Points === 1) {
