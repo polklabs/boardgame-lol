@@ -50,7 +50,6 @@ import { CheckboxComponent } from '../../shared/components/form-components/check
 import { HideDirective } from '../../shared/directives/hide.directive';
 import { WakeLockWrapper } from '../../shared/models/wake-lock.model';
 import { DialogComponent } from '../../shared/components/dialog/dialog.component';
-import { CdkDragPlaceholder } from "@angular/cdk/drag-drop";
 
 type EntityType = GameEntity;
 
@@ -84,8 +83,7 @@ const POINT_VALUES = [1, 5, 10, 50, 100, 150, 200];
     ScorePipe,
     HideDirective,
     DialogComponent,
-    CdkDragPlaceholder
-],
+  ],
   templateUrl: './editor-game.component.html',
   styleUrl: './editor-game.component.scss',
 })
@@ -508,7 +506,7 @@ export class EditorGameComponent extends WakeLockWrapper implements OnChanges, O
         acceptIcon: 'none',
         rejectIcon: 'none',
         rejectButtonStyleClass: 'p-button-text',
-        accept: async () => {
+        accept: () => {
           this.copyFromRef(id, items);
         },
       });
@@ -651,7 +649,7 @@ export class EditorGameComponent extends WakeLockWrapper implements OnChanges, O
         reject: () => {},
       });
     } else {
-      this.cloneEntity()
+      this.cloneEntity();
     }
   }
 
